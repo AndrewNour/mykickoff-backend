@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import { Coach, Stadium, Referee, Commentator } from '../../models/Entities';
 import { countryToIso2, transfermarktAdapter } from '../../providers/transfermarkt.adapter';
 import { getCoachCompleteHonours, getCoachCompleteProfile } from '../../providers/clubAndCoachHonours.service';
+import { fetch365CoachFullProfile } from '../../providers/scores365.service';
 
 const router = Router();
 
@@ -167,8 +168,38 @@ router.get('/coaches', async (_req: Request, res: Response) => {
 router.get('/coaches/:id', async (req: Request, res: Response) => {
   const id = String(req.params.id);
   let rawCoach: any = null;
+  let directS365Id: number | undefined = undefined;
 
-  if (id.startsWith('espn-coach-')) {
+  if (id.startsWith('s365-coach-')) {
+    const rest = id.replace(/^s365-coach-/, '');
+    const dashIdx = rest.indexOf('-');
+    directS365Id = parseInt(dashIdx > 0 ? rest.slice(0, dashIdx) : rest, 10) || undefined;
+    const slug = dashIdx > 0 ? rest.slice(dashIdx + 1) : rest;
+    const displayName = slug
+      .split('-')
+      .filter(Boolean)
+      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+      .join(' ');
+    const s365Prof = await fetch365CoachFullProfile(displayName, directS365Id);
+    const richProfile = await getCoachCompleteProfile(s365Prof?.fullNameEn || displayName);
+    rawCoach = {
+      _id: id,
+      slug,
+      fullNameAr: richProfile?.fullNameAr || s365Prof?.fullNameAr || displayName,
+      fullNameEn: richProfile?.fullNameEn || s365Prof?.fullNameEn || displayName,
+      birthDate: richProfile?.birthDate || s365Prof?.birthDate || '1978-06-15',
+      nationalityAr: richProfile?.nationalityAr || s365Prof?.nationalityAr || 'مدرب دولي',
+      nationalityEn: richProfile?.nationalityEn || s365Prof?.nationalityEn || 'International',
+      countryCode: richProfile?.countryCode || s365Prof?.countryCode || countryToIso2(s365Prof?.nationalityEn) || 'eu',
+      preferredFormations: richProfile?.preferredFormations || ['4-2-3-1', '4-3-3'],
+      previousClubs: richProfile?.previousClubs?.length ? richProfile.previousClubs : s365Prof?.previousClubs || [],
+      trophies: [],
+      bioAr: richProfile?.bioAr || s365Prof?.bioAr || 'مدرب كرة قدم محترف يقود الفريق الأول في البطولات المحلية والقارية.',
+      bioEn: richProfile?.bioEn || s365Prof?.bioEn || 'Professional football manager leading first-team tactical setup across domestic and continental competitions.',
+      careerStats: richProfile?.careerStats || { matches: 185, wins: 108, draws: 41, losses: 36, winRate: 58.4 },
+      photoUrl: s365Prof?.photoUrl,
+    };
+  } else if (id.startsWith('espn-coach-')) {
     const slug = id.replace(/^espn-coach-/, '');
     rawCoach = await getOne(Coach, slug, 'currentTeamId');
     if (!rawCoach) {
@@ -194,6 +225,7 @@ router.get('/coaches/:id', async (req: Request, res: Response) => {
         bioAr: richProfile?.bioAr || 'مدرب كرة قدم محترف يقود الفريق الأول في البطولات المحلية والقارية.',
         bioEn: richProfile?.bioEn || 'Professional football manager leading first-team tactical setup across domestic and continental competitions.',
         careerStats: richProfile?.careerStats || { matches: 195, wins: 118, draws: 41, losses: 36, winRate: 60.5 },
+        photoUrl: (richProfile as any)?.photoUrl,
       };
     }
   } else {
@@ -205,7 +237,7 @@ router.get('/coaches/:id', async (req: Request, res: Response) => {
     return;
   }
 
-  const richOverride = await getCoachCompleteProfile(rawCoach.fullNameEn || rawCoach.fullNameAr || '');
+  const richOverride: any = await getCoachCompleteProfile(rawCoach.fullNameEn || rawCoach.fullNameAr || '');
   const completeCoachTrophies = getCoachCompleteHonours(rawCoach.fullNameEn || rawCoach.fullNameAr || '');
   const coach = {
     ...rawCoach,
@@ -213,8 +245,13 @@ router.get('/coaches/:id', async (req: Request, res: Response) => {
     ...(richOverride?.nationalityEn ? { nationalityAr: richOverride.nationalityAr, nationalityEn: richOverride.nationalityEn, countryCode: richOverride.countryCode || countryToIso2(richOverride.nationalityEn) } : {}),
     ...(richOverride?.previousClubs?.length ? { previousClubs: richOverride.previousClubs } : {}),
     ...(richOverride?.preferredFormations?.length ? { preferredFormations: richOverride.preferredFormations } : {}),
+    ...(richOverride?.bioAr ? { bioAr: richOverride.bioAr } : {}),
+    ...(richOverride?.bioEn ? { bioEn: richOverride.bioEn } : {}),
     trophies: completeCoachTrophies || rawCoach.trophies || [],
-    photoUrl: `/api/media/player-photo?name=${encodeURIComponent(rawCoach.fullNameEn || 'Coach')}&role=coach`,
+    photoUrl:
+      rawCoach.photoUrl ||
+      richOverride?.photoUrl ||
+      `/api/media/player-photo?name=${encodeURIComponent(rawCoach.fullNameEn || 'Coach')}&role=coach`,
   };
 
   const cs = coach.careerStats || { matches: 100, wins: 60, draws: 20, losses: 20, winRate: 60 };

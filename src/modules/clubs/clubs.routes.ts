@@ -7,6 +7,7 @@ import { espnLiveService } from '../../providers/espnLive.service';
 import { transfermarktAdapter } from '../../providers/transfermarkt.adapter';
 import { getClubCompleteHonours } from '../../providers/clubAndCoachHonours.service';
 import { EGY_2026_CLUBS, clubLogo, getEgyptianLeagueLive } from '../../providers/egyptianLeague.fallback';
+import { fetch365ClubSquadAndCoach } from '../../providers/scores365.service';
 
 const router = Router();
 
@@ -22,6 +23,38 @@ router.get('/:id', async (req: Request, res: Response) => {
   try {
     const id = String(req.params.id);
 
+    // 365Scores generic club ID format: s365-t-{competitorId}
+    if (id.startsWith('s365-t-')) {
+      const compId = Number(id.replace(/^s365-t-/, ''));
+      const sqData = compId > 0 ? await fetch365ClubSquadAndCoach('', compId) : null;
+      if (!sqData) {
+        res.status(404).json({ error: 'Club not found' });
+        return;
+      }
+      res.json({
+        club: {
+          _id: id,
+          slug: id,
+          nameAr: String(req.query.nameAr || req.query.name || 'نادي كرة قدم'),
+          nameEn: String(req.query.name || 'Football Club'),
+          shortName: 'FC',
+          logoUrl: sqData.logoUrl,
+          primaryColor: '#2563eb',
+          countryCode: 'eg',
+          countryAr: 'دولي',
+          countryEn: 'International',
+          foundedYear: 1920,
+          leagueIds: [],
+          currentCoachId: sqData.currentCoach,
+          currentSquad: sqData.currentSquad,
+          trophies: [],
+        },
+        matches: [],
+        news: [],
+      });
+      return;
+    }
+
     // Egyptian Premier League club ID format: egy-t-{clubKey}
     if (id.startsWith('egy-t-')) {
       const clubKey = id.replace(/^egy-t-/, '');
@@ -30,10 +63,11 @@ router.get('/:id', async (req: Request, res: Response) => {
         res.status(404).json({ error: 'Club not found' });
         return;
       }
-      const [liveCoach, honours, egyData] = await Promise.all([
+      const [s365Club, liveCoachTm, honours, egyData] = await Promise.all([
+        fetch365ClubSquadAndCoach(meta.nameEn).catch(() => null),
         Promise.race([
           transfermarktAdapter.getClubCurrentCoach(meta.nameEn),
-          new Promise<null>((r) => setTimeout(() => r(null), 5000)),
+          new Promise<null>((r) => setTimeout(() => r(null), 2200)),
         ]),
         getClubCompleteHonours(meta.nameEn),
         getEgyptianLeagueLive(),
@@ -41,6 +75,16 @@ router.get('/:id', async (req: Request, res: Response) => {
       const clubMatches = (egyData.matches || []).filter(
         (m: any) => m.homeTeam.teamId === id || m.awayTeam.teamId === id
       );
+      const resolvedCoach =
+        s365Club?.currentCoach ||
+        (liveCoachTm?.name
+          ? {
+              _id: `espn-coach-${liveCoachTm.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+              fullNameAr: liveCoachTm.name,
+              fullNameEn: liveCoachTm.name,
+              photoUrl: `/api/media/player-photo?name=${encodeURIComponent(liveCoachTm.name)}&role=coach`,
+            }
+          : undefined);
       const club = {
         _id: id,
         slug: id,
@@ -52,17 +96,10 @@ router.get('/:id', async (req: Request, res: Response) => {
         countryCode: 'eg',
         countryAr: 'مصر',
         countryEn: 'Egypt',
-        foundedYear: meta.id === 'ahly' ? 1907 : meta.id === 'zamalek' ? 1911 : 2008,
+        foundedYear: meta.id === 'ahly' ? 1907 : meta.id === 'zamalek' ? 1911 : meta.id === 'ittihad' ? 1914 : meta.id === 'masry' ? 1920 : 2008,
         leagueIds: ['egy.1'],
-        currentCoachId: liveCoach?.name
-          ? {
-              _id: `espn-coach-${liveCoach.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
-              fullNameAr: liveCoach.name,
-              fullNameEn: liveCoach.name,
-              photoUrl: `/api/media/player-photo?name=${encodeURIComponent(liveCoach.name)}&role=coach`,
-            }
-          : undefined,
-        currentSquad: [],
+        currentCoachId: resolvedCoach,
+        currentSquad: s365Club?.currentSquad || [],
         trophies: honours,
       };
       res.json({ club, matches: clubMatches, news: [] });
@@ -81,7 +118,7 @@ router.get('/:id', async (req: Request, res: Response) => {
         return;
       }
 
-      const [dbClub, completeHonours, leagueMatches] = await Promise.all([
+      const [dbClub, completeHonours, leagueMatches, s365Fallback] = await Promise.all([
         Team.findOne({
           $or: [
             { nameEn: new RegExp(`^${club.nameEn.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i') },
@@ -93,6 +130,9 @@ router.get('/:id', async (req: Request, res: Response) => {
           .lean(),
         getClubCompleteHonours(club.nameEn),
         espnLiveService.fetchLeagueUpcomingAndRecent(leagueSlug),
+        (!club.currentSquad?.length || !club.currentCoachId)
+          ? fetch365ClubSquadAndCoach(club.nameEn).catch(() => null)
+          : Promise.resolve(null),
       ]);
 
       // ALWAYS prefer COMPLETE real honours over partial seeded DB honours!
@@ -102,7 +142,15 @@ router.get('/:id', async (req: Request, res: Response) => {
         club.trophies = dbClub.trophies;
       }
 
-      // NEVER overwrite a LIVE Transfermarkt coach (e.g., Xabi Alonso at Chelsea!) with stale seeded DB coach (Enzo Maresca!)
+      // Hydrate missing squad & coach instantly from 365Scores (~200ms) for CAF, Saudi, European & Arab clubs!
+      if (!club.currentSquad?.length && s365Fallback?.currentSquad?.length) {
+        club.currentSquad = s365Fallback.currentSquad;
+      }
+      if (!club.currentCoachId && s365Fallback?.currentCoach) {
+        club.currentCoachId = s365Fallback.currentCoach;
+      }
+
+      // NEVER overwrite a LIVE manager with stale seeded DB coach!
       if (!club.currentCoachId && dbClub?.currentCoachId) {
         const coachObj: any = { ...(dbClub.currentCoachId as any) };
         coachObj.photoUrl = `/api/media/player-photo?name=${encodeURIComponent(coachObj.fullNameEn || 'Coach')}&role=coach`;

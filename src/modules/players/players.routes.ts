@@ -5,11 +5,15 @@ import { espnLiveService } from '../../providers/espnLive.service';
 import { transfermarktAdapter } from '../../providers/transfermarkt.adapter';
 import { EGY_2026_CLUBS, clubLogo } from '../../providers/egyptianLeague.fallback';
 import { translateClubName } from '../../providers/worldLeagues.catalog';
+import { fetch365PlayerFullProfile } from '../../providers/scores365.service';
 
 const router = Router();
 
 function attachStablePhoto(player: any) {
   if (!player) return player;
+  if (typeof player.photoUrl === 'string' && player.photoUrl.includes('s365Id=')) {
+    return player;
+  }
   const club = player.currentTeamId?.nameEn || '';
   return {
     ...player,
@@ -23,7 +27,7 @@ async function enrichWithTransfermarkt(basePlayer: any, options: { light?: boole
   const name = basePlayer.fullNameEn || basePlayer.fullNameAr;
   if (!name) return basePlayer;
   try {
-    const timeoutMs = options.light ? 12000 : 16000;
+    const timeoutMs = options.light ? 3000 : 4200;
     const clubHint = basePlayer.currentTeamId?.nameEn || '';
     const skipProfile = Boolean(options.light && (basePlayer.marketValue?.amountEur || 0) > 0);
     const tm = await Promise.race([
@@ -111,7 +115,9 @@ router.get('/compare', async (req: Request, res: Response) => {
 
     const loadFullPlayer = async (val: string) => {
       let base: any = null;
-      if (val.startsWith('espn-p-')) {
+      if (val.startsWith('s365-p-')) {
+        base = await fetch365PlayerFullProfile(val.replace(/^s365-p-/, ''));
+      } else if (val.startsWith('espn-p-')) {
         base = await espnLiveService.fetchPlayerProfile(val.replace(/^espn-p-/, ''));
       } else if (val.startsWith('tm-p-')) {
         const tmId = val.replace(/^tm-p-/, '');
@@ -190,7 +196,9 @@ router.get('/:id', async (req: Request, res: Response) => {
     const { season, competition } = req.query;
 
     let basePlayer: any = null;
-    if (id.startsWith('espn-p-')) {
+    if (id.startsWith('s365-p-')) {
+      basePlayer = await fetch365PlayerFullProfile(id.replace(/^s365-p-/, ''));
+    } else if (id.startsWith('espn-p-')) {
       const livePlayer = await espnLiveService.fetchPlayerProfile(id.replace(/^espn-p-/, ''));
       if (livePlayer) {
         const dbRich = await Player.findOne({

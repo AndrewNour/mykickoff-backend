@@ -4,7 +4,7 @@ import { Match } from '../../models/Match';
 import { computeAiPrediction } from '../ai/ai.service';
 import { espnLiveService } from '../../providers/espnLive.service';
 import { findYoutubeHighlightsForMatch } from '../../providers/youtubeHighlights.service';
-import { fetchEgyptianMatchDetails } from '../../providers/egyptianLeague.fallback';
+import { fetchEgyptianMatchDetails, fetchEgyptianMatchH2H } from '../../providers/egyptianLeague.fallback';
 
 const router = Router();
 
@@ -189,10 +189,20 @@ router.get('/:id/highlights', async (req: Request, res: Response) => {
   }
 });
 
-// GET /api/matches/:id/h2h — REAL Historical Meetings across 2023–2026 seasons!
+// GET /api/matches/:id/h2h — REAL Historical Meetings across Egyptian 365Scores + ESPN seasonseries & multi-season schedules!
 router.get('/:id/h2h', async (req: Request, res: Response) => {
   try {
     const id = String(req.params.id);
+
+    if (id.startsWith('egy-365-')) {
+      const h2h = await fetchEgyptianMatchH2H(id.replace(/^egy-365-/, ''));
+      if (!h2h) {
+        res.status(404).json({ error: 'Match H2H not found' });
+        return;
+      }
+      res.json({ h2h });
+      return;
+    }
 
     if (id.startsWith('espn-')) {
       const eventId = id.replace(/^espn-/, '');
@@ -202,11 +212,22 @@ router.get('/:id/h2h', async (req: Request, res: Response) => {
         return;
       }
 
-      const meetings = await espnLiveService.fetchRealH2H(
+      const scheduleMeetings = await espnLiveService.fetchRealH2H(
         liveMatch.leagueSlug || 'eng.1',
         liveMatch.homeTeam.espnTeamId,
         liveMatch.awayTeam.espnTeamId,
         eventId
+      );
+
+      // Merge ESPN built-in `seasonSeriesH2H` + multi-season/all-competition schedule meetings (deduplicated!)
+      const meetingMap = new Map<string, any>();
+      for (const m of [...(liveMatch.seasonSeriesH2H || []), ...scheduleMeetings]) {
+        if (m?._id && m._id !== `espn-${eventId}` && !meetingMap.has(m._id)) {
+          meetingMap.set(m._id, m);
+        }
+      }
+      const meetings = Array.from(meetingMap.values()).sort(
+        (a, b) => new Date(b.kickoffAt).getTime() - new Date(a.kickoffAt).getTime()
       );
 
       let homeWins = 0;

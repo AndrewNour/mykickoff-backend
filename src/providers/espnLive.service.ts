@@ -7,6 +7,7 @@ import {
 import { highlightlyAdapter } from './highlightly.adapter';
 import { countryToIso2, transfermarktAdapter } from './transfermarkt.adapter';
 import { fetchEgyptianMatchesByDate } from './egyptianLeague.fallback';
+import { fetch365ClubSquadAndCoach } from './scores365.service';
 import { Team } from '../models/Team';
 import { Match } from '../models/Match';
 import { Referee, Commentator } from '../models/Entities';
@@ -829,14 +830,18 @@ export const espnLiveService = {
   },
 
   async fetchRealH2H(leagueSlug: string, homeEspnId: string, awayEspnId: string, currentEventId: string) {
-    const key = `h2h:${leagueSlug}:${[homeEspnId, awayEspnId].sort().join('-')}`;
+    const key = `h2h:v2:${leagueSlug}:${[homeEspnId, awayEspnId].sort().join('-')}`;
     return cached(key, 60 * 60 * 1000, async () => {
-      const seasons = [2026, 2025, 2024, 2023];
-      const settled = await Promise.allSettled(
-        seasons.map((s) =>
-          espnSite.get(`/${leagueSlug}/teams/${homeEspnId}/schedule`, { params: { season: s } })
-        )
-      );
+      const seasons = [2026, 2025, 2024, 2023, 2022];
+      const queries = [
+        ...seasons.map((s) =>
+          espnSite.get(`/${leagueSlug}/teams/${homeEspnId}/schedule`, { params: { season: s }, timeout: 5000 })
+        ),
+        ...[2026, 2025, 2024].map((s) =>
+          espnSite.get(`/all/teams/${homeEspnId}/schedule`, { params: { season: s }, timeout: 5000 })
+        ),
+      ];
+      const settled = await Promise.allSettled(queries);
       const seen = new Set<string>();
       const meetings: any[] = [];
 
@@ -1546,12 +1551,12 @@ export const espnLiveService = {
       const menaChannels = MENA_BROADCAST_BY_LEAGUE[leagueSlug] || [{ name: 'beIN Sports HD', region: 'MENA' }];
       const broadcastChannels = menaChannels.length ? menaChannels : rawBroadcasts;
 
-      // Resolve LIVE CURRENT Managers dynamically from Transfermarkt API (/clubs/{id}/profile -> Cristian Chivu, Xabi Alonso, etc.!)
+      // Resolve LIVE CURRENT Managers (0ms FAST cache -> 365Scores live squad coach -> TM/DB fallback!)
       const resolveClubCoach = async (clubNameEn: string) => {
         try {
           const liveCoach = await Promise.race([
             transfermarktAdapter.getClubCurrentCoach(clubNameEn),
-            new Promise<null>((r) => setTimeout(() => r(null), 1600)),
+            new Promise<null>((r) => setTimeout(() => r(null), 1500)),
           ]);
           if (liveCoach?.name) {
             const slug = liveCoach.name
@@ -1567,6 +1572,12 @@ export const espnLiveService = {
               photoUrl: `/api/media/player-photo?name=${encodeURIComponent(liveCoach.name)}&role=coach`,
             };
           }
+        } catch {
+          // ignore
+        }
+        try {
+          const s365 = await fetch365ClubSquadAndCoach(clubNameEn);
+          if (s365?.currentCoach) return s365.currentCoach;
         } catch {
           // ignore
         }
@@ -1663,11 +1674,56 @@ export const espnLiveService = {
         }
       }
 
+      // Extract ESPN built-in Head-to-Head `seasonseries` (all recent meetings across competitions!)
+      const seasonSeriesH2H: any[] = [];
+      const h2hSeries = (data.seasonseries || []).find((s: any) => s.type === 'head-to-head') || data.seasonseries?.[0];
+      for (const se of h2hSeries?.events || []) {
+        if (!se.id || String(se.id) === String(espnEventId)) continue;
+        const stState = se.statusType?.state || se.status;
+        if (stState !== 'post' && !se.statusType?.completed) continue;
+        const hC = (se.competitors || []).find((c: any) => c.homeAway === 'home') || se.competitors?.[0];
+        const aC = (se.competitors || []).find((c: any) => c.homeAway === 'away') || se.competitors?.[1];
+        if (!hC || !aC) continue;
+        const hName = hC.team?.displayName || hC.team?.name || 'Home';
+        const aName = aC.team?.displayName || aC.team?.name || 'Away';
+        const hId = String(hC.team?.id || hC.id || '');
+        const aId = String(aC.team?.id || aC.id || '');
+        seasonSeriesH2H.push({
+          _id: `espn-${se.id}`,
+          slug: `espn-${se.id}`,
+          leagueId: leagueSlug,
+          leagueNameAr,
+          leagueNameEn,
+          leagueLogoUrl,
+          season: se.date ? String(new Date(se.date).getFullYear()) : '2026',
+          kickoffAt: se.date || new Date().toISOString(),
+          status: 'FT',
+          homeTeam: {
+            teamId: `espn-t-${leagueSlug}-${hId}`,
+            espnTeamId: hId,
+            nameAr: translateClubName(hName),
+            nameEn: hName,
+            logoUrl: hC.team?.logo || hC.team?.logos?.[0]?.href || `https://a.espncdn.com/i/teamlogos/soccer/500/${hId}.png`,
+            score: Number(hC.score ?? 0),
+          },
+          awayTeam: {
+            teamId: `espn-t-${leagueSlug}-${aId}`,
+            espnTeamId: aId,
+            nameAr: translateClubName(aName),
+            nameEn: aName,
+            logoUrl: aC.team?.logo || aC.team?.logos?.[0]?.href || `https://a.espncdn.com/i/teamlogos/soccer/500/${aId}.png`,
+            score: Number(aC.score ?? 0),
+          },
+          events: [],
+        });
+      }
+
       return {
         _id: `espn-${espnEventId}`,
         slug: `espn-${espnEventId}`,
         source: 'live',
         leagueSlug,
+        seasonSeriesH2H,
         leagueId: { _id: leagueSlug, nameAr: leagueNameAr, nameEn: leagueNameEn, logoUrl: leagueLogoUrl },
         leagueNameAr,
         leagueNameEn,

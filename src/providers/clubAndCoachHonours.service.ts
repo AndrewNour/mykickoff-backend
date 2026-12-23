@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { fetch365CoachFullProfile } from './scores365.service';
 
 export interface ClubTrophyItem {
   nameAr: string;
@@ -119,36 +120,104 @@ const COMPLETE_CLUB_HONOURS: Record<string, ClubTrophyItem[]> = {
   'al ahly': [
     { nameAr: 'الدوري المصري الممتاز', nameEn: 'Egyptian Premier League', count: 45, seasons: ['2022/23', '2023/24', '2024/25'] },
     { nameAr: 'دوري أبطال أفريقيا', nameEn: 'CAF Champions League', count: 12, seasons: ['2020', '2021', '2023', '2024'] },
-    { nameAr: 'كأس مصر', nameEn: 'Egypt Cup', count: 39, seasons: ['2020', '2022', '2023'] },
+    { nameAr: 'كأس مصر', nameEn: 'Egypt Cup', count: 39, seasons: ['2019/20', '2021/22', '2022/23'] },
     { nameAr: 'كأس السوبر المصري', nameEn: 'Egyptian Super Cup', count: 15, seasons: ['2022', '2023', '2024'] },
     { nameAr: 'كأس السوبر الأفريقي', nameEn: 'CAF Super Cup', count: 8, seasons: ['2021 (May)', '2021 (Dec)'] },
     { nameAr: 'كأس الكونفدرالية الأفريقية', nameEn: 'CAF Confederation Cup', count: 1, seasons: ['2014'] },
-    { nameAr: 'كأس الكؤوس الأفريقية', nameEn: 'African Cup Winners\' Cup', count: 4, seasons: ['1984', '1985', '1986', '1993'] },
+    { nameAr: 'كأس أفريقيا للأندية أبطال الكؤوس', nameEn: 'African Cup Winners\' Cup', count: 4, seasons: ['1984', '1985', '1986', '1993'] },
   ],
   zamalek: [
     { nameAr: 'الدوري المصري الممتاز', nameEn: 'Egyptian Premier League', count: 14, seasons: ['2014/15', '2020/21', '2021/22'] },
     { nameAr: 'دوري أبطال أفريقيا', nameEn: 'CAF Champions League', count: 5, seasons: ['1984', '1986', '1993', '1996', '2002'] },
-    { nameAr: 'كأس الكونفدرالية الأفريقية', nameEn: 'CAF Confederation Cup', count: 2, seasons: ['2019', '2024'] },
+    { nameAr: 'كأس الكونفدرالية الأفريقية', nameEn: 'CAF Confederation Cup', count: 2, seasons: ['2018/19', '2023/24'] },
     { nameAr: 'كأس السوبر الأفريقي', nameEn: 'CAF Super Cup', count: 5, seasons: ['1994', '1997', '2003', '2020', '2024'] },
-    { nameAr: 'كأس مصر', nameEn: 'Egypt Cup', count: 28, seasons: ['2018/19', '2020/21'] },
-    { nameAr: 'كأس السوبر المصري', nameEn: 'Egyptian Super Cup', count: 4, seasons: ['2001', '2002', '2016', '2019'] },
+    { nameAr: 'كأس مصر', nameEn: 'Egypt Cup', count: 29, seasons: ['2018/19', '2020/21', '2024/25'] },
+    { nameAr: 'كأس السوبر المصري', nameEn: 'Egyptian Super Cup', count: 4, seasons: ['2001', '2002', '2016', '2019/20'] },
+    { nameAr: 'الكأس الأفروآسيوية للأندية', nameEn: 'Afro-Asian Club Championship', count: 2, seasons: ['1987', '1997'] },
   ],
   pyramids: [
     { nameAr: 'دوري أبطال أفريقيا', nameEn: 'CAF Champions League', count: 1, seasons: ['2024/25'] },
     { nameAr: 'كأس مصر', nameEn: 'Egypt Cup', count: 1, seasons: ['2023/24'] },
+    { nameAr: 'كأس السوبر الأفريقي', nameEn: 'CAF Super Cup', count: 1, seasons: ['2025'] },
   ],
-  'al hilal': [
-    { nameAr: 'الدوري السعودي للمحترفين', nameEn: 'Saudi Pro League', count: 19, seasons: ['2020/21', '2021/22', '2023/24'] },
-    { nameAr: 'دوري أبطال آسيا', nameEn: 'AFC Champions League', count: 4, seasons: ['1991', '2000', '2019', '2021'] },
-    { nameAr: 'كأس خادم الحرمين الشريفين', nameEn: 'King\'s Cup', count: 11, seasons: ['2020', '2023', '2024'] },
-    { nameAr: 'كأس السوبر السعودي', nameEn: 'Saudi Super Cup', count: 5, seasons: ['2021', '2023', '2024'] },
+  'aston villa': [
+    { nameAr: 'الدوري الإنجليزي (الدرجة الأولى)', nameEn: 'First Division / Premier League', count: 7, seasons: ['1894', '1896', '1897', '1899', '1900', '1910', '1980/81'] },
+    { nameAr: 'دوري أبطال أوروبا (كأس أوروبا)', nameEn: 'European Cup / UEFA Champions League', count: 1, seasons: ['1981/82'] },
+    { nameAr: 'كأس السوبر الأوروبي', nameEn: 'UEFA Super Cup', count: 1, seasons: ['1982'] },
+    { nameAr: 'كأس الاتحاد الإنجليزي', nameEn: 'FA Cup', count: 7, seasons: ['1887', '1895', '1897', '1905', '1913', '1920', '1957'] },
+    { nameAr: 'كأس الرابطة الإنجليزية', nameEn: 'EFL Cup', count: 5, seasons: ['1961', '1975', '1977', '1994', '1996'] },
   ],
   lazio: [
     { nameAr: 'الدوري الإيطالي', nameEn: 'Serie A', count: 2, seasons: ['1973/74', '1999/00'] },
-    { nameAr: 'كأس إيطاليا', nameEn: 'Coppa Italia', count: 7, seasons: ['2008/09', '2012/13', '2018/19'] },
-    { nameAr: 'كأس السوبر الإيطالي', nameEn: 'Supercoppa Italiana', count: 5, seasons: ['2009', '2017', '2019'] },
+    { nameAr: 'كأس إيطاليا', nameEn: 'Coppa Italia', count: 7, seasons: ['1958', '1998', '2000', '2004', '2009', '2013', '2019'] },
+    { nameAr: 'كأس السوبر الإيطالي', nameEn: 'Supercoppa Italiana', count: 5, seasons: ['1998', '2000', '2009', '2017', '2019'] },
     { nameAr: 'كأس الكؤوس الأوروبية', nameEn: 'UEFA Cup Winners\' Cup', count: 1, seasons: ['1998/99'] },
     { nameAr: 'كأس السوبر الأوروبي', nameEn: 'UEFA Super Cup', count: 1, seasons: ['1999'] },
+  ],
+  'ac milan': [
+    { nameAr: 'دوري أبطال أوروبا', nameEn: 'UEFA Champions League', count: 7, seasons: ['1963', '1969', '1989', '1990', '1994', '2003', '2007'] },
+    { nameAr: 'الدوري الإيطالي', nameEn: 'Serie A', count: 19, seasons: ['2003/04', '2010/11', '2021/22'] },
+    { nameAr: 'كأس إيطاليا', nameEn: 'Coppa Italia', count: 5, seasons: ['1967', '1972', '1973', '1977', '2003'] },
+    { nameAr: 'كأس السوبر الإيطالي', nameEn: 'Supercoppa Italiana', count: 8, seasons: ['2011', '2016', '2024'] },
+    { nameAr: 'كأس السوبر الأوروبي', nameEn: 'UEFA Super Cup', count: 5, seasons: ['1989', '1990', '1994', '2003', '2007'] },
+    { nameAr: 'كأس العالم للأندية / الإنتركونتيننتال', nameEn: 'FIFA Club World Cup / Intercontinental', count: 4, seasons: ['1969', '1989', '1990', '2007'] },
+  ],
+  juventus: [
+    { nameAr: 'الدوري الإيطالي', nameEn: 'Serie A', count: 36, seasons: ['2017/18', '2018/19', '2019/20'] },
+    { nameAr: 'دوري أبطال أوروبا', nameEn: 'UEFA Champions League', count: 2, seasons: ['1984/85', '1995/96'] },
+    { nameAr: 'الدوري الأوروبي', nameEn: 'UEFA Cup', count: 3, seasons: ['1977', '1990', '1993'] },
+    { nameAr: 'كأس إيطاليا', nameEn: 'Coppa Italia', count: 15, seasons: ['2017/18', '2020/21', '2023/24'] },
+    { nameAr: 'كأس السوبر الإيطالي', nameEn: 'Supercoppa Italiana', count: 9, seasons: ['2018', '2020'] },
+  ],
+  napoli: [
+    { nameAr: 'الدوري الإيطالي', nameEn: 'Serie A', count: 4, seasons: ['1986/87', '1989/90', '2022/23', '2024/25'] },
+    { nameAr: 'كأس إيطاليا', nameEn: 'Coppa Italia', count: 6, seasons: ['1962', '1976', '1987', '2012', '2014', '2020'] },
+    { nameAr: 'الدوري الأوروبي (كأس الاتحاد)', nameEn: 'UEFA Cup', count: 1, seasons: ['1988/89'] },
+    { nameAr: 'كأس السوبر الإيطالي', nameEn: 'Supercoppa Italiana', count: 2, seasons: ['1990', '2014'] },
+  ],
+  'as roma': [
+    { nameAr: 'الدوري الإيطالي', nameEn: 'Serie A', count: 3, seasons: ['1941/42', '1982/83', '2000/01'] },
+    { nameAr: 'كأس إيطاليا', nameEn: 'Coppa Italia', count: 9, seasons: ['1991', '2007', '2008'] },
+    { nameAr: 'دوري المؤتمر الأوروبي', nameEn: 'UEFA Conference League', count: 1, seasons: ['2021/22'] },
+    { nameAr: 'كأس السوبر الإيطالي', nameEn: 'Supercoppa Italiana', count: 2, seasons: ['2001', '2007'] },
+  ],
+  'atlético madrid': [
+    { nameAr: 'الدوري الإسباني', nameEn: 'La Liga', count: 11, seasons: ['1995/96', '2013/14', '2020/21'] },
+    { nameAr: 'الدوري الأوروبي', nameEn: 'UEFA Europa League', count: 3, seasons: ['2009/10', '2011/12', '2017/18'] },
+    { nameAr: 'كأس السوبر الأوروبي', nameEn: 'UEFA Super Cup', count: 3, seasons: ['2010', '2012', '2018'] },
+    { nameAr: 'كأس ملك إسبانيا', nameEn: 'Copa del Rey', count: 10, seasons: ['1996', '2013'] },
+    { nameAr: 'كأس الكؤوس الأوروبية', nameEn: 'UEFA Cup Winners\' Cup', count: 1, seasons: ['1961/62'] },
+  ],
+  'borussia dortmund': [
+    { nameAr: 'الدوري الألماني', nameEn: 'Bundesliga', count: 8, seasons: ['2001/02', '2010/11', '2011/12'] },
+    { nameAr: 'دوري أبطال أوروبا', nameEn: 'UEFA Champions League', count: 1, seasons: ['1996/97'] },
+    { nameAr: 'كأس ألمانيا', nameEn: 'DFB-Pokal', count: 5, seasons: ['1965', '1989', '2012', '2017', '2021'] },
+    { nameAr: 'كأس السوبر الألماني', nameEn: 'DFL-Supercup', count: 6, seasons: ['2013', '2014', '2019'] },
+  ],
+  'tottenham hotspur': [
+    { nameAr: 'الدوري الإنجليزي (الدرجة الأولى)', nameEn: 'First Division', count: 2, seasons: ['1950/51', '1960/61'] },
+    { nameAr: 'الدوري الأوروبي', nameEn: 'UEFA Cup / Europa League', count: 3, seasons: ['1971/72', '1983/84', '2024/25'] },
+    { nameAr: 'كأس الكؤوس الأوروبية', nameEn: 'UEFA Cup Winners\' Cup', count: 1, seasons: ['1962/63'] },
+    { nameAr: 'كأس الاتحاد الإنجليزي', nameEn: 'FA Cup', count: 8, seasons: ['1961', '1962', '1967', '1981', '1982', '1991'] },
+    { nameAr: 'كأس الرابطة الإنجليزية', nameEn: 'EFL Cup', count: 4, seasons: ['1971', '1973', '1999', '2008'] },
+  ],
+  'al hilal': [
+    { nameAr: 'الدوري السعودي الممتاز (روشن)', nameEn: 'Saudi Pro League', count: 19, seasons: ['2019/20', '2020/21', '2021/22', '2023/24'] },
+    { nameAr: 'دوري أبطال آسيا', nameEn: 'AFC Champions League', count: 4, seasons: ['1991', '2000', '2019', '2021'] },
+    { nameAr: 'كأس خادم الحرمين الشريفين', nameEn: 'King\'s Cup', count: 11, seasons: ['2020', '2023', '2024'] },
+    { nameAr: 'كأس السوبر السعودي', nameEn: 'Saudi Super Cup', count: 5, seasons: ['2018', '2021', '2023', '2024'] },
+  ],
+  'al nassr': [
+    { nameAr: 'الدوري السعودي الممتاز (روشن)', nameEn: 'Saudi Pro League', count: 9, seasons: ['2013/14', '2014/15', '2018/19'] },
+    { nameAr: 'كأس خادم الحرمين الشريفين', nameEn: 'King\'s Cup', count: 6, seasons: ['1974', '1976', '1981', '1986', '1987', '1990'] },
+    { nameAr: 'كأس السوبر السعودي', nameEn: 'Saudi Super Cup', count: 2, seasons: ['2019', '2020'] },
+    { nameAr: 'كأس العرب للأندية الأبطال', nameEn: 'Arab Club Champions Cup', count: 1, seasons: ['2023'] },
+  ],
+  'sporting cp': [
+    { nameAr: 'الدوري البرتغالي الممتاز', nameEn: 'Primeira Liga', count: 21, seasons: ['2020/21', '2023/24', '2024/25'] },
+    { nameAr: 'كأس البرتغال', nameEn: 'Taça de Portugal', count: 18, seasons: ['2014/15', '2018/19', '2024/25'] },
+    { nameAr: 'كأس الكؤوس الأوروبية', nameEn: 'UEFA Cup Winners\' Cup', count: 1, seasons: ['1963/64'] },
+    { nameAr: 'كأس السوبر البرتغالي', nameEn: 'Supertaça Cândido de Oliveira', count: 9, seasons: ['2015', '2021'] },
   ],
 };
 
@@ -233,6 +302,48 @@ const COMPLETE_COACH_HONOURS: Record<string, CoachTrophyItem[]> = {
 
 const wikiHonoursCache = new Map<string, { expiresAt: number; items: ClubTrophyItem[] }>();
 
+function translateTrophyNameAr(en: string): string {
+  const s = en.toLowerCase();
+  if (/champions league|european cup/.test(s) && /caf|africa/.test(s)) return 'دوري أبطال أفريقيا';
+  if (/confederation cup/.test(s)) return 'كأس الكونفدرالية الأفريقية';
+  if (/champions league|european cup/.test(s)) return 'دوري أبطال أوروبا';
+  if (/europa league|uefa cup/.test(s) && !/winners/.test(s)) return 'الدوري الأوروبي';
+  if (/conference league/.test(s)) return 'دوري المؤتمر الأوروبي';
+  if (/cup winners/.test(s)) return 'كأس الكؤوس الأوروبية';
+  if (/uefa super cup/.test(s)) return 'كأس السوبر الأوروبي';
+  if (/club world cup/.test(s)) return 'كأس العالم للأندية FIFA';
+  if (/premier league|first division/.test(s) && !/egypt|scot|russia|ukraine/.test(s)) return 'الدوري الإنجليزي الممتاز';
+  if (/fa cup/.test(s)) return 'كأس الاتحاد الإنجليزي';
+  if (/league cup|efl cup|carabao/.test(s)) return 'كأس الرابطة الإنجليزية';
+  if (/community shield|charity shield/.test(s)) return 'الدرع الخيرية الإنجليزية';
+  if (/la liga/.test(s)) return 'الدوري الإسباني';
+  if (/copa del rey/.test(s)) return 'كأس ملك إسبانيا';
+  if (/supercopa/.test(s)) return 'كأس السوبر الإسباني';
+  if (/serie a/.test(s)) return 'الدوري الإيطالي';
+  if (/coppa italia/.test(s)) return 'كأس إيطاليا';
+  if (/supercoppa/.test(s)) return 'كأس السوبر الإيطالي';
+  if (/bundesliga/.test(s)) return 'الدوري الألماني';
+  if (/dfb-pokal/.test(s)) return 'كأس ألمانيا';
+  if (/ligue 1/.test(s)) return 'الدوري الفرنسي';
+  if (/coupe de france/.test(s)) return 'كأس فرنسا';
+  if (/primeira liga/.test(s)) return 'الدوري البرتغالي الممتاز';
+  if (/eredivisie/.test(s)) return 'الدوري الهولندي';
+  if (/egyptian premier/.test(s)) return 'الدوري المصري الممتاز';
+  if (/egypt cup/.test(s)) return 'كأس مصر';
+  return en;
+}
+
+function stripTagsClean(html: string): string {
+  return html
+    .replace(/<sup[\s\S]*?<\/sup>/gi, '')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;|&#160;/g, ' ')
+    .replace(/&ndash;|&#8211;/g, '–')
+    .replace(/&amp;/g, '&')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 async function fetchClubHonoursFromWikipedia(clubNameEn: string): Promise<ClubTrophyItem[]> {
   const key = clubNameEn.toLowerCase().trim();
   const hit = wikiHonoursCache.get(key);
@@ -242,7 +353,7 @@ async function fetchClubHonoursFromWikipedia(clubNameEn: string): Promise<ClubTr
     const searchRes = await axios.get('https://en.wikipedia.org/w/api.php', {
       params: { action: 'query', list: 'search', srsearch: `${clubNameEn} football club`, srlimit: 1, format: 'json' },
       headers: { 'User-Agent': 'MyKickOff/5.0 (https://mykickoff.com)' },
-      timeout: 4000,
+      timeout: 3500,
     });
     const pageTitle = searchRes.data?.query?.search?.[0]?.title;
     if (!pageTitle) return [];
@@ -250,36 +361,75 @@ async function fetchClubHonoursFromWikipedia(clubNameEn: string): Promise<ClubTr
     const secRes = await axios.get('https://en.wikipedia.org/w/api.php', {
       params: { action: 'parse', page: pageTitle, prop: 'sections', format: 'json' },
       headers: { 'User-Agent': 'MyKickOff/5.0 (https://mykickoff.com)' },
-      timeout: 4000,
+      timeout: 3500,
     });
-    const honoursSec = (secRes.data?.parse?.sections || []).find((s: any) => /^honours$/i.test(String(s.line || '').trim()));
+    const honoursSec = (secRes.data?.parse?.sections || []).find((s: any) =>
+      /^(honours|trophies|titles|achievements|palmar)/i.test(String(s.line || '').trim())
+    );
     if (!honoursSec) return [];
 
     const htmlRes = await axios.get('https://en.wikipedia.org/w/api.php', {
       params: { action: 'parse', page: pageTitle, section: honoursSec.index, prop: 'text', format: 'json' },
       headers: { 'User-Agent': 'MyKickOff/5.0 (https://mykickoff.com)' },
-      timeout: 4500,
+      timeout: 4000,
     });
     const html: string = htmlRes.data?.parse?.text?.['*'] || '';
     const items: ClubTrophyItem[] = [];
+    const seen = new Set<string>();
+    const addTrophy = (rawName: string, count: number, seasonsRaw: string) => {
+      const compName = rawName.replace(/[\[\]]/g, '').replace(/\s*[:–-]\s*$/, '').trim();
+      if (compName.length < 3 || compName.length > 75 || count <= 0 || count > 100) return;
+      if (/runner|second|finalist|third|total|relegat|promot/i.test(compName)) return;
+      const k = compName.toLowerCase();
+      if (seen.has(k)) return;
+      seen.add(k);
+      const seasons = (seasonsRaw.match(/\d{4}(?:[–/-]\d{2,4})?/g) || []).slice(-6);
+      items.push({ nameAr: translateTrophyNameAr(compName), nameEn: compName, count, seasons });
+    };
 
-    // Parse <li> items like "Champions League: Winners (3): 1989, 1997, 1999" or <tr> table rows
-    const liMatches = [...html.matchAll(/<li[^>]*>([\s\S]*?)<\/li>/gi)];
-    for (const m of liMatches) {
-      const text = m[1].replace(/<sup[\s\S]*?<\/sup>/gi, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-      if (/runner|second|finalist|third/i.test(text)) continue;
-      const winMatch = text.match(/^(?:Winners|Champions)\s*\((\d+)\)\s*:\s*(.+)$/i);
-      if (winMatch) continue;
-      const fullMatch = text.match(/^([^:]{3,60}?)\s*(?:Winners|Champions)?\s*\((\d+)\)\s*[:–-]?\s*(.*)$/i);
-      if (fullMatch) {
-        const compName = fullMatch[1].replace(/^(Winners|Champions)\s*/i, '').trim();
-        const count = parseInt(fullMatch[2], 10);
-        const seasons = (fullMatch[3].match(/\d{4}(?:[–/-]\d{2,4})?/g) || []).slice(-6);
-        if (compName.length >= 3 && count > 0) {
-          items.push({ nameAr: compName, nameEn: compName, count, seasons });
+    // Format A: <table class="wikitable"> rows (Competition | Titles | Seasons)
+    const trMatches = [...html.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/gi)];
+    for (const tr of trMatches) {
+      const cells = [...tr[1].matchAll(/<t[hd][^>]*>([\s\S]*?)<\/t[hd]>/gi)].map((c) => stripTagsClean(c[1]));
+      if (cells.length >= 2) {
+        // Find numeric count cell (often column 1 or 2)
+        const numIdx = cells.findIndex((c, idx) => idx >= 1 && /^\d{1,2}(\s*\(.*\))?$/.test(c));
+        if (numIdx >= 1) {
+          const compCell = cells[numIdx - 1];
+          const cnt = parseInt(cells[numIdx], 10);
+          const seasonsCell = cells[numIdx + 1] || '';
+          if (compCell && cnt > 0 && !/^(type|competition|titles|seasons|domestic|european|continental|worldwide)$/i.test(compCell)) {
+            addTrophy(compCell, cnt, seasonsCell);
+          }
         }
       }
     }
+
+    // Format B: <dl><dt>Competition</dt><dd>Winners (7): 1894, 1896...</dd></dl> (Standard English/European Wikipedia format!)
+    const dtDdMatches = [...html.matchAll(/<dt[^>]*>([\s\S]*?)<\/dt>\s*<dd[^>]*>([\s\S]*?)<\/dd>/gi)];
+    for (const m of dtDdMatches) {
+      const comp = stripTagsClean(m[1]);
+      const dd = stripTagsClean(m[2]);
+      if (/runner|second|finalist/i.test(dd) && !/winners|champions/i.test(dd)) continue;
+      const cntM = dd.match(/(?:winners|champions)\s*\((\d+)\)/i) || dd.match(/\((\d+)\)/);
+      const seasons = dd.match(/\d{4}(?:[–/-]\d{2,4})?/g) || [];
+      const count = cntM ? parseInt(cntM[1], 10) : seasons.length;
+      if (comp && count > 0) addTrophy(comp, count, dd);
+    }
+
+    // Format C: <li> items ("Competition: Winners (3): 1989, 1997, 1999" OR nested <ul><li>Winners (3): ...</li></ul>)
+    const liMatches = [...html.matchAll(/<li[^>]*>([\s\S]*?)<\/li>/gi)];
+    for (const m of liMatches) {
+      const text = stripTagsClean(m[1]);
+      if (/runner|second|finalist|third/i.test(text) && !/winners|champions/i.test(text)) continue;
+      const fullMatch = text.match(/^([^:–(]{3,65}?)\s*[:–-]?\s*(?:Winners|Champions)?\s*\((\d+)\)\s*[:–-]?\s*(.*)$/i);
+      if (fullMatch) {
+        const compName = fullMatch[1].replace(/^(Winners|Champions)\s*/i, '').trim();
+        const count = parseInt(fullMatch[2], 10);
+        addTrophy(compName, count, fullMatch[3] || '');
+      }
+    }
+
     const dedup = items.slice(0, 12);
     wikiHonoursCache.set(key, { expiresAt: Date.now() + 24 * 3600 * 1000, items: dedup });
     return dedup;
@@ -535,15 +685,23 @@ const COMPLETE_COACH_PROFILES: Record<string, CoachFullBio> = {
 
 const wikiCoachCache = new Map<string, { expiresAt: number; bio: Partial<CoachFullBio> | null }>();
 
-// Live Wikipedia Infobox fallback for ANY coach not in the catalog (fetches real nationality, DOB, and managerial career clubs!)
+// Live Wikipedia Search + Infobox fallback for ANY coach not in the catalog (handles accented names & disambiguation!)
 async function fetchCoachInfoFromWikipedia(coachNameEn: string): Promise<Partial<CoachFullBio> | null> {
   const key = coachNameEn.toLowerCase().trim();
   const hit = wikiCoachCache.get(key);
   if (hit && Date.now() < hit.expiresAt) return hit.bio;
 
   try {
+    // Use Wikipedia search FIRST so accented names (e.g. Krunoslav Jurčić, José Peseiro) & "(footballer)" titles ALWAYS resolve!
+    const sRes = await axios.get('https://en.wikipedia.org/w/api.php', {
+      params: { action: 'query', list: 'search', srsearch: `${coachNameEn} football manager`, srlimit: 1, format: 'json' },
+      headers: { 'User-Agent': 'MyKickOff/5.0 (https://mykickoff.com)' },
+      timeout: 3000,
+    });
+    const pageTitle = sRes.data?.query?.search?.[0]?.title || coachNameEn.replace(/\s+/g, '_');
+
     const { data } = await axios.get('https://en.wikipedia.org/w/api.php', {
-      params: { action: 'parse', page: coachNameEn.replace(/\s+/g, '_'), prop: 'wikitext', section: 0, format: 'json' },
+      params: { action: 'parse', page: pageTitle, prop: 'wikitext', section: 0, format: 'json' },
       headers: { 'User-Agent': 'MyKickOff/5.0 (https://mykickoff.com)' },
       timeout: 3500,
     });
@@ -556,12 +714,12 @@ async function fetchCoachInfoFromWikipedia(coachNameEn: string): Promise<Partial
 
     // Parse birth_place country or nationality
     const bpM = wt.match(/birth_place\s*=\s*([^\n]+)/i);
-    const bpText = (bpM?.[1] || '').replace(/\[\[|\]\]/g, '').replace(/\{\{[^}]+\}\}/g, '').trim();
+    const bpText = (bpM?.[1] || '').replace(/\[\[([^|\]]+\|)?([^\]]+)\]\]/g, '$2').replace(/\{\{[^}]+\}\}/g, '').replace(/<[^>]+>/g, '').trim();
     const countryPart = bpText.split(',').pop()?.trim() || '';
 
     // Parse managerial career: managerclubs1, manageryears1 ...
     const previousClubs: { nameAr: string; nameEn: string; fromYear: number; toYear: string }[] = [];
-    for (let i = 1; i <= 12; i++) {
+    for (let i = 1; i <= 15; i++) {
       const cM = wt.match(new RegExp(`managerclubs${i}\\s*=\\s*([^\\n]+)`, 'i'));
       const yM = wt.match(new RegExp(`manageryears${i}\\s*=\\s*([^\\n]+)`, 'i'));
       if (!cM) continue;
@@ -593,7 +751,7 @@ async function fetchCoachInfoFromWikipedia(coachNameEn: string): Promise<Partial
   }
 }
 
-export async function getCoachCompleteProfile(coachNameEn: string): Promise<Partial<CoachFullBio> | null> {
+export async function getCoachCompleteProfile(coachNameEn: string): Promise<(Partial<CoachFullBio> & { photoUrl?: string }) | null> {
   const low = String(coachNameEn || '')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
@@ -605,7 +763,21 @@ export async function getCoachCompleteProfile(coachNameEn: string): Promise<Part
       return prof;
     }
   }
-  return fetchCoachInfoFromWikipedia(coachNameEn);
+  // Query 365Scores Live Coach Profile AND Wikipedia Search Infobox in parallel, then merge best fields!
+  const [s365, wiki] = await Promise.all([
+    fetch365CoachFullProfile(coachNameEn).catch(() => null),
+    fetchCoachInfoFromWikipedia(coachNameEn).catch(() => null),
+  ]);
+  if (!s365 && !wiki) return null;
+  return {
+    ...(wiki || {}),
+    ...(s365 || {}),
+    previousClubs: s365?.previousClubs?.length ? s365.previousClubs : wiki?.previousClubs || [],
+    nationalityAr: s365?.nationalityAr || wiki?.nationalityAr,
+    nationalityEn: s365?.nationalityEn || wiki?.nationalityEn,
+    countryCode: s365?.countryCode || wiki?.countryCode,
+    birthDate: wiki?.birthDate || s365?.birthDate,
+  };
 }
 
 export function getCoachCompleteHonours(coachNameEn: string): CoachTrophyItem[] | null {
