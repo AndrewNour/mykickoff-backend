@@ -5,7 +5,8 @@ import { espnLiveService } from '../../providers/espnLive.service';
 import { transfermarktAdapter } from '../../providers/transfermarkt.adapter';
 import { EGY_2026_CLUBS, clubLogo } from '../../providers/egyptianLeague.fallback';
 import { translateClubName } from '../../providers/worldLeagues.catalog';
-import { fetch365PlayerFullProfile } from '../../providers/scores365.service';
+import { fetch365PlayerFullProfile, fetch365PlayerEnrichmentByName } from '../../providers/scores365.service';
+import { fetchPlayerHonoursAndCareerFromWikipedia } from '../../providers/clubAndCoachHonours.service';
 
 const router = Router();
 
@@ -27,62 +28,158 @@ async function enrichWithTransfermarkt(basePlayer: any, options: { light?: boole
   const name = basePlayer.fullNameEn || basePlayer.fullNameAr;
   if (!name) return basePlayer;
   try {
-    const timeoutMs = options.light ? 3000 : 4200;
+    const timeoutMs = options.light ? 2800 : 4000;
     const clubHint = basePlayer.currentTeamId?.nameEn || '';
     const skipProfile = Boolean(options.light && (basePlayer.marketValue?.amountEur || 0) > 0);
-    const tm = await Promise.race([
-      transfermarktAdapter.getPlayerEnrichmentByName(name, { ...options, skipProfile, clubHint }),
-      new Promise<null>((resolve) => setTimeout(() => resolve(null), timeoutMs)),
+
+    // Run 365Scores (200ms, zero 429!) + Transfermarkt + Wikipedia Honours/NationalCareer IN PARALLEL!
+    const isS365Base = String(basePlayer._id || '').startsWith('s365-p-');
+    const [s365, tm, wikiExtras] = await Promise.all([
+      isS365Base
+        ? Promise.resolve(null)
+        : fetch365PlayerEnrichmentByName(name, clubHint).catch(() => null),
+      Promise.race([
+        transfermarktAdapter.getPlayerEnrichmentByName(name, { ...options, skipProfile, clubHint }),
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), timeoutMs)),
+      ]).catch(() => null),
+      options.light
+        ? Promise.resolve({ teamTrophies: [], individualAwards: [], nationalCareer: [] })
+        : fetchPlayerHonoursAndCareerFromWikipedia(name).catch(() => ({ teamTrophies: [], individualAwards: [], nationalCareer: [] })),
     ]);
-    if (!tm) return basePlayer;
 
     const merged = { ...basePlayer };
-    if (tm.heightCm && tm.heightCm >= 150 && tm.heightCm <= 215) merged.heightCm = tm.heightCm;
-    if (tm.preferredFoot) merged.preferredFoot = tm.preferredFoot;
-    if (tm.birthDate) merged.birthDate = tm.birthDate;
-    if (tm.shirtNumber && !merged.shirtNumber) merged.shirtNumber = tm.shirtNumber;
+    const curBdStr = merged.birthDate ? new Date(merged.birthDate).toISOString().slice(0, 10) : '';
 
-    if (tm.nationalities?.length && (!merged.nationalities?.length || merged.nationalities.length < tm.nationalities.length)) {
-      merged.nationalities = tm.nationalities;
-    }
-    if (tm.marketValueEur > 0) {
-      merged.marketValue = {
-        amountEur: tm.marketValueEur,
-        updatedAt: new Date().toISOString(),
-        history: tm.marketValueHistory?.length ? tm.marketValueHistory : merged.marketValue?.history || [],
-      };
-    }
-    if (tm.transfers?.length) merged.transfers = tm.transfers;
-    if (tm.injuries?.length) merged.injuries = tm.injuries;
-    if (tm.trophies?.length) merged.trophies = tm.trophies;
-    if (tm.teamTrophies?.length) merged.teamTrophies = tm.teamTrophies;
-    if (tm.individualAwards?.length) merged.individualAwards = tm.individualAwards;
-
-    // Merge ALL Transfermarkt career seasons with basePlayer seasons (always preserving 2026/27 + DB Top5/MOTM metadata)
-    if (tm.seasonStats?.length) {
-      const dbBySeason = new Map<string, any>((basePlayer.seasonStats || []).map((s: any) => [s.season, s]));
-      const seenSeasons = new Set<string>();
-      const mergedSeasons = tm.seasonStats.map((tmSeason: any) => {
-        seenSeasons.add(tmSeason.season);
-        const dbMatch = dbBySeason.get(tmSeason.season);
-        return {
-          ...tmSeason,
-          top5Matches: dbMatch?.top5Matches || tmSeason.top5Matches || [],
-          motmMatches: dbMatch?.motmMatches || tmSeason.motmMatches || [],
-          penaltiesSaved: dbMatch?.penaltiesSaved || tmSeason.penaltiesSaved || 0,
-          penaltiesMissed: dbMatch?.penaltiesMissed ?? tmSeason.penaltiesMissed ?? 0,
-        };
-      });
-      // Keep any newer basePlayer seasons (e.g. current 2026/27) not yet returned by Transfermarkt
-      for (const baseSeason of basePlayer.seasonStats || []) {
-        if (baseSeason?.season && !seenSeasons.has(baseSeason.season)) {
-          mergedSeasons.push(baseSeason);
+    // 1) Apply fast 365Scores real data FIRST (fills contractUntil, foot, penalties, seasons, trophies, recentMatches, nationalCareer even when TM hits 429!)
+    if (s365) {
+      if (s365.photoUrl && s365.photoUrl.includes('s365Id=')) merged.photoUrl = s365.photoUrl;
+      if (s365.contractUntil && !merged.contractUntil) merged.contractUntil = s365.contractUntil;
+      if (s365.preferredFoot) merged.preferredFoot = s365.preferredFoot;
+      if (s365.heightCm && s365.heightCm >= 150 && s365.heightCm <= 215 && (!merged.heightCm || merged.heightCm === 178 || merged.heightCm === 179)) {
+        merged.heightCm = s365.heightCm;
+      }
+      if (s365.birthDate && (!curBdStr || curBdStr.endsWith('-01-01'))) merged.birthDate = s365.birthDate;
+      if (s365.shirtNumber && !merged.shirtNumber) merged.shirtNumber = s365.shirtNumber;
+      if (s365.transfers?.length && (!merged.transfers?.length || s365.transfers.length > merged.transfers.length)) merged.transfers = s365.transfers;
+      if (s365.injuries?.length && !merged.injuries?.length) merged.injuries = s365.injuries;
+      if (s365.recentMatches?.length) merged.recentMatches = s365.recentMatches;
+      if (s365.nationalCareer?.length) merged.nationalCareer = s365.nationalCareer;
+      if (s365.teamTrophies?.length && s365.teamTrophies.length >= (merged.teamTrophies?.length || 0)) merged.teamTrophies = s365.teamTrophies;
+      if (s365.individualAwards?.length) merged.individualAwards = s365.individualAwards;
+      if (s365.seasonStats?.length) {
+        if (!merged.seasonStats?.length || s365.seasonStats.length > merged.seasonStats.length) {
+          const prevMap = new Map<string, any>((merged.seasonStats || []).map((x: any) => [x.season, x]));
+          merged.seasonStats = s365.seasonStats.map((s: any) => {
+            const prev = prevMap.get(s.season);
+            return prev
+              ? {
+                  ...s,
+                  penaltiesScored: Math.max(s.penaltiesScored || 0, prev.penaltiesScored || 0),
+                  penaltiesMissed: Math.max(s.penaltiesMissed || 0, prev.penaltiesMissed || 0),
+                  top5Matches: prev.top5Matches?.length ? prev.top5Matches : s.top5Matches || [],
+                  motmMatches: prev.motmMatches?.length ? prev.motmMatches : s.motmMatches || [],
+                }
+              : s;
+          });
+        } else {
+          // Merge any missing newer 365Scores seasons (e.g. 2026/27) into seeded DB seasons
+          const existingSeasons = new Set((merged.seasonStats || []).map((x: any) => x.season));
+          const extra = s365.seasonStats.filter((x: any) => x.season && !existingSeasons.has(x.season));
+          if (extra.length) {
+            merged.seasonStats = [...extra, ...merged.seasonStats].sort((a: any, b: any) =>
+              String(b.season || '').localeCompare(String(a.season || ''))
+            );
+          }
         }
       }
-      merged.seasonStats = mergedSeasons.sort((a: any, b: any) =>
-        String(b.season || '').localeCompare(String(a.season || ''))
-      );
     }
+
+    // 2) Overlay Transfermarkt rich fields when available (Market Value history, detailed Injuries/Absences, Jersey Numbers, National Career, Multi-Season stats!)
+    if (tm) {
+      if (tm.heightCm && tm.heightCm >= 150 && tm.heightCm <= 215) merged.heightCm = tm.heightCm;
+      if (tm.preferredFoot) merged.preferredFoot = tm.preferredFoot;
+      if (tm.birthDate) merged.birthDate = tm.birthDate;
+      if ((tm as any).contractUntil) merged.contractUntil = (tm as any).contractUntil;
+      if (tm.shirtNumber && !merged.shirtNumber) merged.shirtNumber = tm.shirtNumber;
+
+      if (tm.nationalities?.length && (!merged.nationalities?.length || merged.nationalities.length < tm.nationalities.length)) {
+        merged.nationalities = tm.nationalities;
+      }
+      if (tm.marketValueEur > 0) {
+        merged.marketValue = {
+          amountEur: tm.marketValueEur,
+          updatedAt: new Date().toISOString(),
+          history: tm.marketValueHistory?.length ? tm.marketValueHistory : merged.marketValue?.history || [],
+        };
+      }
+      if (tm.transfers?.length) merged.transfers = tm.transfers;
+      if (tm.injuries?.length) merged.injuries = tm.injuries;
+      if (tm.teamTrophies?.length) merged.teamTrophies = tm.teamTrophies;
+      if (tm.individualAwards?.length) merged.individualAwards = tm.individualAwards;
+      if ((tm as any).nationalCareer?.length) merged.nationalCareer = (tm as any).nationalCareer;
+      if ((tm as any).jerseyNumbers?.length) merged.jerseyNumbers = (tm as any).jerseyNumbers;
+
+      // Merge ALL Transfermarkt career seasons while preserving 365Scores real penaltiesScored & DB Top5/MOTM!
+      if (tm.seasonStats?.length) {
+        const prevBySeason = new Map<string, any>((merged.seasonStats || []).map((s: any) => [s.season, s]));
+        const seenSeasons = new Set<string>();
+        const mergedSeasons = tm.seasonStats.map((tmSeason: any) => {
+          seenSeasons.add(tmSeason.season);
+          const prevMatch = prevBySeason.get(tmSeason.season);
+          return {
+            ...tmSeason,
+            penaltiesScored: Math.max(tmSeason.penaltiesScored || 0, prevMatch?.penaltiesScored || 0),
+            penaltiesMissed: Math.max(tmSeason.penaltiesMissed || 0, prevMatch?.penaltiesMissed || 0),
+            top5Matches: prevMatch?.top5Matches || tmSeason.top5Matches || [],
+            motmMatches: prevMatch?.motmMatches || tmSeason.motmMatches || [],
+            penaltiesSaved: prevMatch?.penaltiesSaved || tmSeason.penaltiesSaved || 0,
+          };
+        });
+        for (const baseSeason of merged.seasonStats || []) {
+          if (baseSeason?.season && !seenSeasons.has(baseSeason.season)) {
+            mergedSeasons.push(baseSeason);
+          }
+        }
+        merged.seasonStats = mergedSeasons.sort((a: any, b: any) =>
+          String(b.season || '').localeCompare(String(a.season || ''))
+        );
+      }
+    }
+
+    // 3) Fill missing Trophies (Team + Individual) & National Career from Wikipedia (~200ms, never 429!)
+    if (!(merged.teamTrophies?.length) && wikiExtras.teamTrophies.length) {
+      merged.teamTrophies = wikiExtras.teamTrophies;
+    }
+    if (!(merged.individualAwards?.length) && wikiExtras.individualAwards.length) {
+      merged.individualAwards = wikiExtras.individualAwards;
+    }
+    if (wikiExtras.nationalCareer.length && (!(merged.nationalCareer?.length) || wikiExtras.nationalCareer.length > merged.nationalCareer.length)) {
+      merged.nationalCareer = wikiExtras.nationalCareer.map((n: any) => ({
+        ...n,
+        countryCode: n.countryCode || merged.nationalities?.[0]?.countryCode || 'un',
+      }));
+    }
+
+    // 4) Derive clean jerseyNumbers fallback from current club + season history if TM /jersey_numbers hit 429
+    if (!(merged.jerseyNumbers?.length) && merged.shirtNumber > 0) {
+      const seenClubs = new Set<string>();
+      const derived: any[] = [];
+      for (const s of merged.seasonStats || []) {
+        const cEn = s.clubNameEn || merged.currentTeamId?.nameEn || '';
+        if (!cEn || seenClubs.has(`${s.season}:${cEn}`)) continue;
+        seenClubs.add(`${s.season}:${cEn}`);
+        derived.push({
+          season: s.season,
+          clubNameAr: s.clubNameAr || merged.currentTeamId?.nameAr || cEn,
+          clubNameEn: cEn,
+          clubLogoUrl: s.clubLogoUrl || merged.currentTeamId?.logoUrl || '',
+          jerseyNumber: merged.shirtNumber,
+        });
+        if (derived.length >= 6) break;
+      }
+      if (derived.length) merged.jerseyNumbers = derived;
+    }
+
     return merged;
   } catch {
     return basePlayer;

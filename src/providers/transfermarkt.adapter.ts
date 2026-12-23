@@ -461,13 +461,20 @@ export const transfermarktAdapter = {
     tmId: string,
     options: { light?: boolean; skipProfile?: boolean } = {}
   ) {
-    const profile = options.light && options.skipProfile ? {} : await tmGet<any>(`/players/${tmId}/profile`);
+    const [profileRes, statsRes, mvRes, transfersRes, injuriesRes, absencesRes, achRes, natRes, jerseyRes] =
+      await Promise.all([
+        options.light && options.skipProfile ? Promise.resolve({}) : tmGet<any>(`/players/${tmId}/profile`),
+        tmGet<any>(`/players/${tmId}/stats`),
+        options.light && options.skipProfile ? Promise.resolve(null) : tmGet<any>(`/players/${tmId}/market_value`),
+        options.light ? Promise.resolve(null) : tmGet<any>(`/players/${tmId}/transfers`),
+        options.light ? Promise.resolve(null) : tmGet<any>(`/players/${tmId}/injuries`),
+        options.light ? Promise.resolve(null) : tmGet<any>(`/players/${tmId}/absences`),
+        options.light ? Promise.resolve(null) : tmGet<any>(`/players/${tmId}/achievements`),
+        options.light ? Promise.resolve(null) : tmGet<any>(`/players/${tmId}/national_career`),
+        options.light ? Promise.resolve(null) : tmGet<any>(`/players/${tmId}/jersey_numbers`),
+      ]);
+    const profile = profileRes;
     if (!profile) return null;
-    const statsRes = await tmGet<any>(`/players/${tmId}/stats`);
-    const mvRes = options.light && options.skipProfile ? null : await tmGet<any>(`/players/${tmId}/market_value`);
-    const transfersRes = options.light ? null : await tmGet<any>(`/players/${tmId}/transfers`);
-    const injuriesRes = options.light ? null : await tmGet<any>(`/players/${tmId}/injuries`);
-    const achRes = options.light ? null : await tmGet<any>(`/players/${tmId}/achievements`);
 
     const clubLookup = new Map<string, { nameEn: string; nameAr: string; logoUrl: string }>();
     if (profile?.club?.id && profile?.club?.name) {
@@ -633,13 +640,39 @@ export const transfermarktAdapter = {
       };
     });
 
-    const injuries = (injuriesRes?.injuries || []).map((inj: any) => ({
-      typeAr: inj.injury || 'إصابة',
-      typeEn: inj.injury || 'Injury',
-      startDate: inj.fromDate || new Date().toISOString(),
-      endDate: inj.untilDate || inj.fromDate || new Date().toISOString(),
-      missedGames: parseIntSafe(inj.gamesMissed),
+    const injuries = [
+      ...(injuriesRes?.injuries || []).map((inj: any) => ({
+        typeAr: inj.injury || 'إصابة',
+        typeEn: inj.injury || 'Injury',
+        startDate: inj.fromDate || new Date().toISOString(),
+        endDate: inj.untilDate || inj.fromDate || new Date().toISOString(),
+        missedGames: parseIntSafe(inj.gamesMissed),
+      })),
+      ...(absencesRes?.absences || []).map((ab: any) => ({
+        typeAr: ab.reason || ab.absence || 'غياب / إيقاف',
+        typeEn: ab.reason || ab.absence || 'Absence / Suspension',
+        startDate: ab.fromDate || new Date().toISOString(),
+        endDate: ab.untilDate || ab.fromDate || new Date().toISOString(),
+        missedGames: parseIntSafe(ab.gamesMissed),
+      })),
+    ];
+
+    const nationalCareer = (natRes?.nationalCareer || natRes?.entries || []).map((n: any) => ({
+      teamNameAr: n.team?.name || n.nationalTeam || '',
+      teamNameEn: n.team?.name || n.nationalTeam || '',
+      countryCode: countryToIso2(n.team?.name || n.nationalTeam || '') || 'un',
+      debut: n.debut || '',
+      caps: parseIntSafe(n.matches ?? n.appearances),
+      goals: parseIntSafe(n.goals),
     }));
+
+    const jerseyNumbers = (jerseyRes?.jerseyNumbers || jerseyRes?.numbers || []).map((j: any) => ({
+      season: normalizeSeasonLabel(j.season),
+      clubNameAr: translateClubName(j.club?.name || j.clubName || '') || j.club?.name || '',
+      clubNameEn: j.club?.name || j.clubName || '',
+      clubLogoUrl: j.club?.id ? `/api/media/team-logo?tmId=${j.club.id}&name=${encodeURIComponent(j.club.name || '')}` : '',
+      jerseyNumber: parseIntSafe(j.jerseyNumber ?? j.number),
+    })).filter((j: any) => j.jerseyNumber > 0);
 
     // Split achievements into Team Trophies & Individual Awards with VERIFIED OFFICIAL LOGOS + Arabic titles!
     const teamTrophies: any[] = [];
@@ -700,6 +733,7 @@ export const transfermarktAdapter = {
         : undefined,
       imageUrl: profile.imageUrl || '',
       birthDate: validBirth,
+      contractUntil: profile.contractExpires || profile.club?.contractExpires || undefined,
       heightCm: parseTmHeightCm(profile.height),
       preferredFoot: profile.foot || null,
       shirtNumber: parseIntSafe(profile.shirtNumber) || null,
@@ -715,6 +749,8 @@ export const transfermarktAdapter = {
       seasonStats,
       transfers,
       injuries,
+      nationalCareer,
+      jerseyNumbers,
       trophies: [...teamTrophies, ...individualAwards],
       teamTrophies,
       individualAwards,

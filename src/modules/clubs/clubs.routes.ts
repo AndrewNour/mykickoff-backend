@@ -11,6 +11,55 @@ import { fetch365ClubSquadAndCoach } from '../../providers/scores365.service';
 
 const router = Router();
 
+function computeClubAnalytics(club: any) {
+  const squad: any[] = club.currentSquad || [];
+  const ages: number[] = [];
+  let foreignCount = 0;
+  let totalMv = 0;
+  const clubCountry = String(club.countryCode || '').toLowerCase();
+
+  for (const s of squad) {
+    const p = s.playerId;
+    if (!p) continue;
+    if (p.age && p.age > 14 && p.age < 50) ages.push(Number(p.age));
+    else if (p.birthDate) {
+      const dt = new Date(p.birthDate);
+      if (!Number.isNaN(dt.getTime())) {
+        const a = Math.floor((Date.now() - dt.getTime()) / (365.25 * 24 * 3600 * 1000));
+        if (a > 14 && a < 50) ages.push(a);
+      }
+    }
+    const pCode = String(p.nationalities?.[0]?.countryCode || '').toLowerCase();
+    if (clubCountry && clubCountry !== 'int' && pCode && pCode !== 'un' && !pCode.startsWith(clubCountry.slice(0, 2))) {
+      foreignCount++;
+    }
+    if (p.marketValue?.amountEur) totalMv += Number(p.marketValue.amountEur);
+  }
+
+  const avgAge = ages.length ? Number((ages.reduce((a, b) => a + b, 0) / ages.length).toFixed(1)) : 0;
+  const topValuable = [...squad]
+    .filter((s) => s.playerId?.marketValue?.amountEur > 0)
+    .sort((a, b) => (b.playerId.marketValue.amountEur || 0) - (a.playerId.marketValue.amountEur || 0))
+    .slice(0, 5)
+    .map((s) => ({
+      _id: s.playerId._id,
+      fullNameAr: s.playerId.fullNameAr,
+      fullNameEn: s.playerId.fullNameEn,
+      photoUrl: s.playerId.photoUrl,
+      position: s.position,
+      shirtNumber: s.shirtNumber,
+      marketValueEur: s.playerId.marketValue.amountEur,
+    }));
+
+  return {
+    squadSize: squad.length,
+    avgAge,
+    foreignPlayersCount: foreignCount,
+    totalMarketValueEur: totalMv,
+    topValuable,
+  };
+}
+
 router.get('/', async (_req: Request, res: Response) => {
   const clubs = await Team.find({})
     .select('slug nameAr nameEn shortName logoUrl primaryColor countryCode countryAr countryEn foundedYear leagueIds')
@@ -31,24 +80,26 @@ router.get('/:id', async (req: Request, res: Response) => {
         res.status(404).json({ error: 'Club not found' });
         return;
       }
+      const s365ClubObj: any = {
+        _id: id,
+        slug: id,
+        nameAr: String(req.query.nameAr || req.query.name || 'نادي كرة قدم'),
+        nameEn: String(req.query.name || 'Football Club'),
+        shortName: 'FC',
+        logoUrl: sqData.logoUrl,
+        primaryColor: '#2563eb',
+        countryCode: 'eg',
+        countryAr: 'دولي',
+        countryEn: 'International',
+        foundedYear: 1920,
+        leagueIds: [],
+        currentCoachId: sqData.currentCoach,
+        currentSquad: sqData.currentSquad,
+        trophies: [],
+      };
+      s365ClubObj.squadAnalytics = computeClubAnalytics(s365ClubObj);
       res.json({
-        club: {
-          _id: id,
-          slug: id,
-          nameAr: String(req.query.nameAr || req.query.name || 'نادي كرة قدم'),
-          nameEn: String(req.query.name || 'Football Club'),
-          shortName: 'FC',
-          logoUrl: sqData.logoUrl,
-          primaryColor: '#2563eb',
-          countryCode: 'eg',
-          countryAr: 'دولي',
-          countryEn: 'International',
-          foundedYear: 1920,
-          leagueIds: [],
-          currentCoachId: sqData.currentCoach,
-          currentSquad: sqData.currentSquad,
-          trophies: [],
-        },
+        club: s365ClubObj,
         matches: [],
         news: [],
       });
@@ -85,7 +136,7 @@ router.get('/:id', async (req: Request, res: Response) => {
               photoUrl: `/api/media/player-photo?name=${encodeURIComponent(liveCoachTm.name)}&role=coach`,
             }
           : undefined);
-      const club = {
+      const club: any = {
         _id: id,
         slug: id,
         nameAr: meta.nameAr,
@@ -102,6 +153,7 @@ router.get('/:id', async (req: Request, res: Response) => {
         currentSquad: s365Club?.currentSquad || [],
         trophies: honours,
       };
+      club.squadAnalytics = computeClubAnalytics(club);
       res.json({ club, matches: clubMatches, news: [] });
       return;
     }
@@ -162,6 +214,7 @@ router.get('/:id', async (req: Request, res: Response) => {
       const clubMatches = leagueMatches.filter(
         (m: any) => m.homeTeam.teamId === id || m.awayTeam.teamId === id
       );
+      club.squadAnalytics = computeClubAnalytics(club);
       res.json({ club, matches: clubMatches, news: [] });
       return;
     }
@@ -225,6 +278,7 @@ router.get('/:id', async (req: Request, res: Response) => {
       }
     }
 
+    club.squadAnalytics = computeClubAnalytics(club);
     res.json({ club, matches, news });
   } catch (err: any) {
     res.status(500).json({ error: err.message });

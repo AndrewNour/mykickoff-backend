@@ -2,7 +2,7 @@ import { Router, Request, Response } from 'express';
 import mongoose from 'mongoose';
 import { Coach, Stadium, Referee, Commentator } from '../../models/Entities';
 import { countryToIso2, transfermarktAdapter } from '../../providers/transfermarkt.adapter';
-import { getCoachCompleteHonours, getCoachCompleteProfile } from '../../providers/clubAndCoachHonours.service';
+import { getCoachCompleteHonoursSplit, getCoachCompleteProfile } from '../../providers/clubAndCoachHonours.service';
 import { fetch365CoachFullProfile } from '../../providers/scores365.service';
 
 const router = Router();
@@ -237,8 +237,12 @@ router.get('/coaches/:id', async (req: Request, res: Response) => {
     return;
   }
 
-  const richOverride: any = await getCoachCompleteProfile(rawCoach.fullNameEn || rawCoach.fullNameAr || '');
-  const completeCoachTrophies = getCoachCompleteHonours(rawCoach.fullNameEn || rawCoach.fullNameAr || '');
+  const [richOverride, honoursSplit] = await Promise.all([
+    getCoachCompleteProfile(rawCoach.fullNameEn || rawCoach.fullNameAr || '') as Promise<any>,
+    getCoachCompleteHonoursSplit(rawCoach.fullNameEn || rawCoach.fullNameAr || ''),
+  ]);
+  const teamTrophies = honoursSplit.teamTrophies.length ? honoursSplit.teamTrophies : rawCoach.trophies || [];
+  const individualAwards = honoursSplit.individualAwards || [];
   const coach = {
     ...rawCoach,
     ...(richOverride?.birthDate ? { birthDate: richOverride.birthDate } : {}),
@@ -247,7 +251,9 @@ router.get('/coaches/:id', async (req: Request, res: Response) => {
     ...(richOverride?.preferredFormations?.length ? { preferredFormations: richOverride.preferredFormations } : {}),
     ...(richOverride?.bioAr ? { bioAr: richOverride.bioAr } : {}),
     ...(richOverride?.bioEn ? { bioEn: richOverride.bioEn } : {}),
-    trophies: completeCoachTrophies || rawCoach.trophies || [],
+    trophies: teamTrophies,
+    teamTrophies,
+    individualAwards,
     photoUrl:
       rawCoach.photoUrl ||
       richOverride?.photoUrl ||

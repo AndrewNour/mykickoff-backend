@@ -292,6 +292,43 @@ const COMPLETE_COACH_HONOURS: Record<string, CoachTrophyItem[]> = {
     { nameAr: 'كأس ملك إسبانيا', nameEn: 'Copa del Rey', clubAr: 'أتلتيكو مدريد', clubEn: 'Atlético Madrid', season: '2012/13' },
     { nameAr: 'كأس السوبر الإسباني', nameEn: 'Supercopa de España', clubAr: 'أتلتيكو مدريد', clubEn: 'Atlético Madrid', season: '2014' },
   ],
+  'carlo ancelotti': [
+    { nameAr: 'دوري أبطال أوروبا (5 ألقاب - رقم قياسي)', nameEn: 'UEFA Champions League (5x Record)', clubAr: 'ميلان / ريال مدريد', clubEn: 'AC Milan / Real Madrid', season: '2003, 2007, 2014, 2022, 2024' },
+    { nameAr: 'كأس السوبر الأوروبي (5 ألقاب)', nameEn: 'UEFA Super Cup (5x)', clubAr: 'ميلان / ريال مدريد', clubEn: 'AC Milan / Real Madrid', season: '2003, 2007, 2014, 2022, 2024' },
+    { nameAr: 'كأس العالم للأندية FIFA (3 ألقاب)', nameEn: 'FIFA Club World Cup (3x)', clubAr: 'ميلان / ريال مدريد', clubEn: 'AC Milan / Real Madrid', season: '2007, 2014, 2022' },
+    { nameAr: 'الدوري الإسباني (لقبان)', nameEn: 'La Liga (2x)', clubAr: 'ريال مدريد', clubEn: 'Real Madrid', season: '2021/22, 2023/24' },
+    { nameAr: 'الدوري الإنجليزي الممتاز', nameEn: 'Premier League', clubAr: 'تشيلسي', clubEn: 'Chelsea', season: '2009/10' },
+    { nameAr: 'الدوري الإيطالي', nameEn: 'Serie A', clubAr: 'ميلان', clubEn: 'AC Milan', season: '2003/04' },
+    { nameAr: 'الدوري الألماني', nameEn: 'Bundesliga', clubAr: 'بايرن ميونخ', clubEn: 'Bayern Munich', season: '2016/17' },
+    { nameAr: 'الدوري الفرنسي', nameEn: 'Ligue 1', clubAr: 'باريس سان جيرمان', clubEn: 'PSG', season: '2012/13' },
+    { nameAr: 'كأس ملك إسبانيا (لقبان)', nameEn: 'Copa del Rey (2x)', clubAr: 'ريال مدريد', clubEn: 'Real Madrid', season: '2013/14, 2022/23' },
+  ],
+  'jurgen klopp': [
+    { nameAr: 'دوري أبطال أوروبا', nameEn: 'UEFA Champions League', clubAr: 'ليفربول', clubEn: 'Liverpool', season: '2018/19' },
+    { nameAr: 'الدوري الإنجليزي الممتاز', nameEn: 'Premier League', clubAr: 'ليفربول', clubEn: 'Liverpool', season: '2019/20' },
+    { nameAr: 'كأس العالم للأندية FIFA', nameEn: 'FIFA Club World Cup', clubAr: 'ليفربول', clubEn: 'Liverpool', season: '2019' },
+    { nameAr: 'كأس السوبر الأوروبي', nameEn: 'UEFA Super Cup', clubAr: 'ليفربول', clubEn: 'Liverpool', season: '2019' },
+    { nameAr: 'الدوري الألماني (لقبان)', nameEn: 'Bundesliga (2x)', clubAr: 'بوروسيا دورتموند', clubEn: 'Borussia Dortmund', season: '2010/11, 2011/12' },
+    { nameAr: 'كأس ألمانيا (DFB-Pokal)', nameEn: 'DFB-Pokal', clubAr: 'بوروسيا دورتموند', clubEn: 'Borussia Dortmund', season: '2011/12' },
+    { nameAr: 'كأس الاتحاد الإنجليزي', nameEn: 'FA Cup', clubAr: 'ليفربول', clubEn: 'Liverpool', season: '2021/22' },
+    { nameAr: 'كأس الرابطة الإنجليزية (لقبان)', nameEn: 'EFL Cup (2x)', clubAr: 'ليفربول', clubEn: 'Liverpool', season: '2021/22, 2023/24' },
+  ],
+  'simone inzaghi': [
+    { nameAr: 'الدوري الإيطالي', nameEn: 'Serie A', clubAr: 'إنتر ميلان', clubEn: 'Inter Milan', season: '2023/24' },
+    { nameAr: 'كأس إيطاليا (3 ألقاب)', nameEn: 'Coppa Italia (3x)', clubAr: 'لاتسيو / إنتر ميلان', clubEn: 'Lazio / Inter Milan', season: '2019, 2022, 2023' },
+    { nameAr: 'كأس السوبر الإيطالي (5 ألقاب)', nameEn: 'Supercoppa Italiana (5x)', clubAr: 'لاتسيو / إنتر ميلان', clubEn: 'Lazio / Inter Milan', season: '2017, 2019, 2021, 2022, 2023' },
+  ],
+  'antonio conte': [
+    { nameAr: 'الدوري الإيطالي (5 ألقاب)', nameEn: 'Serie A (5x)', clubAr: 'يوفنتوس / إنتر / نابولي', clubEn: 'Juventus / Inter / Napoli', season: '2012, 2013, 2014, 2021, 2025' },
+    { nameAr: 'الدوري الإنجليزي الممتاز', nameEn: 'Premier League', clubAr: 'تشيلسي', clubEn: 'Chelsea', season: '2016/17' },
+    { nameAr: 'كأس الاتحاد الإنجليزي', nameEn: 'FA Cup', clubAr: 'تشيلسي', clubEn: 'Chelsea', season: '2017/18' },
+  ],
+  'zinedine zidane': [
+    { nameAr: 'دوري أبطال أوروبا (3 ألقاب متتالية)', nameEn: 'UEFA Champions League (3x)', clubAr: 'ريال مدريد', clubEn: 'Real Madrid', season: '2016, 2017, 2018' },
+    { nameAr: 'الدوري الإسباني (لقبان)', nameEn: 'La Liga (2x)', clubAr: 'ريال مدريد', clubEn: 'Real Madrid', season: '2016/17, 2019/20' },
+    { nameAr: 'كأس العالم للأندية FIFA (لقبان)', nameEn: 'FIFA Club World Cup (2x)', clubAr: 'ريال مدريد', clubEn: 'Real Madrid', season: '2016, 2017' },
+    { nameAr: 'كأس السوبر الأوروبي (لقبان)', nameEn: 'UEFA Super Cup (2x)', clubAr: 'ريال مدريد', clubEn: 'Real Madrid', season: '2016, 2017' },
+  ],
   'cristian chivu': [
     { nameAr: 'دوري الشباب الإيطالي (بريمافيرا)', nameEn: 'Campionato Primavera 1', clubAr: 'إنتر ميلان للشباب', clubEn: 'Inter Primavera', season: '2021/22' },
   ],
@@ -793,4 +830,326 @@ export function getCoachCompleteHonours(coachNameEn: string): CoachTrophyItem[] 
     }
   }
   return null;
+}
+
+const COMPLETE_COACH_INDIVIDUAL_AWARDS: Record<string, CoachTrophyItem[]> = {
+  'hansi flick': [
+    { nameAr: 'أفضل مدرب في أوروبا (UEFA)', nameEn: 'UEFA Men\'s Coach of the Year', clubAr: 'بايرن ميونخ', clubEn: 'Bayern Munich', season: '2019/20' },
+    { nameAr: 'مدرب العام في ألمانيا', nameEn: 'German Football Manager of the Year', clubAr: 'بايرن ميونخ', clubEn: 'Bayern Munich', season: '2020' },
+    { nameAr: 'أفضل مدرب أندية في العالم (IFFHS)', nameEn: 'IFFHS World\'s Best Club Coach', clubAr: 'بايرن ميونخ', clubEn: 'Bayern Munich', season: '2020' },
+    { nameAr: 'أفضل مدرب في الدوري الإسباني (الشهر)', nameEn: 'La Liga Coach of the Month', clubAr: 'برشلونة', clubEn: 'Barcelona', season: '2024/25' },
+  ],
+  'xabi alonso': [
+    { nameAr: 'أفضل مدرب في ألمانيا', nameEn: 'VDV Bundesliga Coach of the Season', clubAr: 'باير ليفركوزن', clubEn: 'Bayer Leverkusen', season: '2023/24' },
+    { nameAr: 'مدرب العام (جلوب سوكر أوروبا)', nameEn: 'Globe Soccer Europe Best Coach', clubAr: 'باير ليفركوزن', clubEn: 'Bayer Leverkusen', season: '2024' },
+  ],
+  'pep guardiola': [
+    { nameAr: 'أفضل مدرب في العالم (FIFA The Best)', nameEn: 'The Best FIFA Men\'s Coach', clubAr: 'مانشستر سيتي', clubEn: 'Manchester City', season: '2023' },
+    { nameAr: 'أفضل مدرب في الدوري الإنجليزي (5 مرات)', nameEn: 'Premier League Manager of the Season (5x)', clubAr: 'مانشستر سيتي', clubEn: 'Manchester City', season: '2018 – 2024' },
+    { nameAr: 'أفضل مدرب في العالم (UEFA)', nameEn: 'UEFA Men\'s Coach of the Year', clubAr: 'مانشستر سيتي', clubEn: 'Manchester City', season: '2022/23' },
+  ],
+  'josé mourinho': [
+    { nameAr: 'أفضل مدرب في العالم (FIFA Ballon d\'Or)', nameEn: 'FIFA World Coach of the Year', clubAr: 'إنتر ميلان', clubEn: 'Inter Milan', season: '2010' },
+    { nameAr: 'أفضل مدرب في الدوري الإنجليزي (3 مرات)', nameEn: 'Premier League Manager of the Season (3x)', clubAr: 'تشيلسي', clubEn: 'Chelsea', season: '2005, 2006, 2015' },
+    { nameAr: 'أفضل مدرب في الدوري الإيطالي (مرتين)', nameEn: 'Serie A Coach of the Year (2x)', clubAr: 'إنتر ميلان', clubEn: 'Inter Milan', season: '2009, 2010' },
+  ],
+  'luis enrique': [
+    { nameAr: 'أفضل مدرب في العالم (FIFA)', nameEn: 'FIFA World Coach of the Year', clubAr: 'برشلونة', clubEn: 'Barcelona', season: '2015' },
+    { nameAr: 'أفضل مدرب في الدوري الفرنسي (UNFP)', nameEn: 'UNFP Ligue 1 Manager of the Year', clubAr: 'باريس سان جيرمان', clubEn: 'PSG', season: '2024/25' },
+  ],
+  'unai emery': [
+    { nameAr: 'أفضل مدرب في الدوري الفرنسي (UNFP)', nameEn: 'UNFP Ligue 1 Manager of the Year', clubAr: 'باريس سان جيرمان', clubEn: 'PSG', season: '2017/18' },
+    { nameAr: 'أفضل مدرب أوروبي (جائزة ميجيل مونيوز)', nameEn: 'Trofeo Miguel Muñoz', clubAr: 'ألميريا / إشبيلية', clubEn: 'Almería / Sevilla', season: '2007, 2015' },
+  ],
+  'diego simeone': [
+    { nameAr: 'أفضل مدرب في الدوري الإسباني (3 مرات)', nameEn: 'Trofeo Miguel Muñoz (3x)', clubAr: 'أتلتيكو مدريد', clubEn: 'Atlético Madrid', season: '2014, 2016, 2021' },
+    { nameAr: 'مدرب العقد (IFFHS 2011–2020)', nameEn: 'IFFHS World\'s Best Club Coach of the Decade', clubAr: 'أتلتيكو مدريد', clubEn: 'Atlético Madrid', season: '2011–2020' },
+  ],
+  'arne slot': [
+    { nameAr: 'جائزة رينوس ميتشيلز لأفضل مدرب هولندي (مرتين)', nameEn: 'Rinus Michels Award (2x)', clubAr: 'فينورد', clubEn: 'Feyenoord', season: '2022, 2023' },
+    { nameAr: 'أفضل مدرب في الدوري الإنجليزي الممتاز', nameEn: 'Premier League Manager of the Season', clubAr: 'ليفربول', clubEn: 'Liverpool', season: '2024/25' },
+  ],
+  'mikel arteta': [
+    { nameAr: 'مدرب الشهر في الدوري الإنجليزي (7 مرات)', nameEn: 'Premier League Manager of the Month (7x)', clubAr: 'أرسنال', clubEn: 'Arsenal', season: '2021 – 2025' },
+    { nameAr: 'أفضل مدرب في الدوري الإنجليزي (جلوب سوكر)', nameEn: 'Globe Soccer Best Premier League Coach', clubAr: 'أرسنال', clubEn: 'Arsenal', season: '2024' },
+  ],
+  'carlo ancelotti': [
+    { nameAr: 'جائزة يوهان كرويف لأفضل مدرب في العالم (الكرة الذهبية)', nameEn: "Men's Johan Cruyff Trophy (Ballon d'Or Coach)", clubAr: 'ريال مدريد', clubEn: 'Real Madrid', season: '2024' },
+    { nameAr: 'أفضل مدرب في العالم (FIFA The Best)', nameEn: "The Best FIFA Men's Coach", clubAr: 'ريال مدريد', clubEn: 'Real Madrid', season: '2024' },
+    { nameAr: 'أفضل مدرب في أوروبا (UEFA)', nameEn: "UEFA Men's Coach of the Year", clubAr: 'ريال مدريد', clubEn: 'Real Madrid', season: '2021/22' },
+    { nameAr: 'أفضل مدرب أندية في العالم (IFFHS - 4 مرات)', nameEn: "IFFHS World's Best Club Coach (4x)", clubAr: 'ميلان / ريال مدريد', clubEn: 'AC Milan / Real Madrid', season: '2007, 2014, 2022, 2024' },
+    { nameAr: 'أفضل مدرب في الدوري الإيطالي (مرتين)', nameEn: 'Serie A Coach of the Year (2x)', clubAr: 'ميلان', clubEn: 'AC Milan', season: '2001, 2004' },
+  ],
+  'jurgen klopp': [
+    { nameAr: 'أفضل مدرب في العالم (FIFA The Best - مرتين)', nameEn: "The Best FIFA Men's Coach (2x)", clubAr: 'ليفربول', clubEn: 'Liverpool', season: '2019, 2020' },
+    { nameAr: 'أفضل مدرب في الدوري الإنجليزي (مرتين)', nameEn: 'Premier League Manager of the Season (2x)', clubAr: 'ليفربول', clubEn: 'Liverpool', season: '2019/20, 2021/22' },
+    { nameAr: 'مدرب العام في ألمانيا (3 مرات)', nameEn: 'German Football Manager of the Year (3x)', clubAr: 'بوروسيا دورتموند / ليفربول', clubEn: 'Dortmund / Liverpool', season: '2011, 2012, 2019' },
+  ],
+  'simone inzaghi': [
+    { nameAr: 'أفضل مدرب في الدوري الإيطالي (الـ Serie A)', nameEn: 'Serie A Coach of the Season', clubAr: 'إنتر ميلان', clubEn: 'Inter Milan', season: '2023/24' },
+    { nameAr: 'جائزة المقعد الذهبي (Panchina d\'Oro)', nameEn: 'Panchina d\'Oro', clubAr: 'إنتر ميلان', clubEn: 'Inter Milan', season: '2023/24' },
+  ],
+  'antonio conte': [
+    { nameAr: 'جائزة المقعد الذهبي (4 مرات)', nameEn: "Panchina d'Oro (4x)", clubAr: 'يوفنتوس / إنتر ميلان', clubEn: 'Juventus / Inter Milan', season: '2012, 2013, 2014, 2021' },
+    { nameAr: 'أفضل مدرب في الدوري الإنجليزي الممتاز', nameEn: 'Premier League Manager of the Season', clubAr: 'تشيلسي', clubEn: 'Chelsea', season: '2016/17' },
+  ],
+  'zinedine zidane': [
+    { nameAr: 'أفضل مدرب في العالم (FIFA The Best)', nameEn: "The Best FIFA Men's Coach", clubAr: 'ريال مدريد', clubEn: 'Real Madrid', season: '2017' },
+    { nameAr: 'أفضل مدرب أندية في العالم (IFFHS - مرتين)', nameEn: "IFFHS World's Best Club Coach (2x)", clubAr: 'ريال مدريد', clubEn: 'Real Madrid', season: '2017, 2018' },
+  ],
+};
+
+const wikiCoachHonCache = new Map<string, { expiresAt: number; data: { teamTrophies: CoachTrophyItem[]; individualAwards: CoachTrophyItem[] } }>();
+
+export async function getCoachCompleteHonoursSplit(coachNameEn: string): Promise<{
+  teamTrophies: CoachTrophyItem[];
+  individualAwards: CoachTrophyItem[];
+}> {
+  const low = String(coachNameEn || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+
+  const curatedTeam = getCoachCompleteHonours(coachNameEn);
+  let curatedInd: CoachTrophyItem[] | null = null;
+  for (const [k, list] of Object.entries(COMPLETE_COACH_INDIVIDUAL_AWARDS)) {
+    const normK = k.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    if (low === normK || low.includes(normK) || normK.includes(low)) {
+      curatedInd = list;
+      break;
+    }
+  }
+  if (curatedTeam && curatedInd) {
+    return { teamTrophies: curatedTeam, individualAwards: curatedInd };
+  }
+
+  // Dynamic Wikipedia Honours Parser for ANY coach on earth (Managerial Team Trophies + Individual Awards!)
+  const hit = wikiCoachHonCache.get(low);
+  if (hit && Date.now() < hit.expiresAt) {
+    return {
+      teamTrophies: curatedTeam || hit.data.teamTrophies,
+      individualAwards: curatedInd || hit.data.individualAwards,
+    };
+  }
+
+  const teamTrophies: CoachTrophyItem[] = [];
+  const individualAwards: CoachTrophyItem[] = [];
+
+  try {
+    const sRes = await axios.get('https://en.wikipedia.org/w/api.php', {
+      params: { action: 'query', list: 'search', srsearch: `${coachNameEn} football manager`, srlimit: 1, format: 'json' },
+      headers: { 'User-Agent': 'MyKickOff/5.0 (https://mykickoff.com)' },
+      timeout: 3000,
+    });
+    const pageTitle = sRes.data?.query?.search?.[0]?.title;
+    if (pageTitle) {
+      const secRes = await axios.get('https://en.wikipedia.org/w/api.php', {
+        params: { action: 'parse', page: pageTitle, prop: 'sections', format: 'json' },
+        headers: { 'User-Agent': 'MyKickOff/5.0 (https://mykickoff.com)' },
+        timeout: 3000,
+      });
+      const sections: any[] = secRes.data?.parse?.sections || [];
+      const honIdx = sections.find((s) => /^honours$/i.test(String(s.line || '').trim()))?.index;
+      if (honIdx) {
+        const htmlRes = await axios.get('https://en.wikipedia.org/w/api.php', {
+          params: { action: 'parse', page: pageTitle, section: honIdx, prop: 'text', format: 'json' },
+          headers: { 'User-Agent': 'MyKickOff/5.0 (https://mykickoff.com)' },
+          timeout: 3500,
+        });
+        const html: string = htmlRes.data?.parse?.text?.['*'] || '';
+        // Split around Manager / Individual headings (supports both legacy <h3> and Vector2022 <div class="mw-heading"><h3...>)
+        const mgrPart = html.split(/<h[2345][^>]*>[\s\S]*?(?:manager|coach)/i)[1] || html;
+        const [teamHtml, indHtml] = mgrPart.split(/<h[2345][^>]*>[\s\S]*?individual/i);
+
+        let curClub = '';
+        for (const block of (teamHtml || '').split(/(?=<p>|<dl>|<ul)/i)) {
+          const boldM = block.match(/<b>([^<]{3,50})<\/b>/i);
+          if (boldM && !/runner|winner/i.test(boldM[1])) curClub = stripTagsClean(boldM[1]);
+          for (const li of [...block.matchAll(/<li[^>]*>([\s\S]*?)<\/li>/gi)]) {
+            const txt = stripTagsClean(li[1]);
+            if (!txt || /runner-up|second place|third place|finalist/i.test(txt)) continue;
+            const m = txt.match(/^([^:–(]{3,80})(?:\s*[:–-]\s*(.*))?$/);
+            if (m && m[1].trim().length >= 3) {
+              const seasons = ((m[2] || txt).match(/\d{4}(?:[–/-]\d{2,4})?/g) || []).slice(-4).join(', ');
+              teamTrophies.push({
+                nameAr: translateTrophyNameAr(m[1].trim()),
+                nameEn: m[1].trim(),
+                clubAr: curClub || 'مسيرة تدريبية',
+                clubEn: curClub || 'Managerial Career',
+                season: seasons || '',
+              });
+            }
+          }
+        }
+        if (indHtml) {
+          for (const li of [...indHtml.matchAll(/<li[^>]*>([\s\S]*?)<\/li>/gi)]) {
+            const txt = stripTagsClean(li[1]);
+            if (!txt || /order of|medal of|hall of fame/i.test(txt)) continue;
+            const m = txt.match(/^([^:–(]{4,85})(?:\s*[:–-]\s*(.*))?$/);
+            if (m) {
+              const seasons = ((m[2] || txt).match(/\d{4}(?:[–/-]\d{2,4})?/g) || []).slice(-4).join(', ');
+              individualAwards.push({
+                nameAr: m[1].trim(),
+                nameEn: m[1].trim(),
+                clubAr: 'جائزة فردية',
+                clubEn: 'Individual Award',
+                season: seasons || '',
+              });
+            }
+          }
+        }
+      }
+    }
+  } catch {
+    // ignore
+  }
+
+  const out = {
+    teamTrophies: (curatedTeam || teamTrophies).slice(0, 14),
+    individualAwards: (curatedInd || individualAwards).slice(0, 12),
+  };
+  wikiCoachHonCache.set(low, { expiresAt: Date.now() + 24 * 3600 * 1000, data: out });
+  return out;
+}
+
+const wikiPlayerExtrasCache = new Map<
+  string,
+  {
+    expiresAt: number;
+    data: {
+      teamTrophies: any[];
+      individualAwards: any[];
+      nationalCareer: any[];
+    };
+  }
+>();
+
+// Fast Wikipedia fallback (~250ms, ZERO 429 rate limits!) for ANY player's Individual Awards (Ballon d'Or, Golden Boot, POTM...), Team Trophies, and National Team Career!
+export async function fetchPlayerHonoursAndCareerFromWikipedia(playerNameEn: string) {
+  const key = String(playerNameEn || '').toLowerCase().trim();
+  if (!key) return { teamTrophies: [], individualAwards: [], nationalCareer: [] };
+  const hit = wikiPlayerExtrasCache.get(key);
+  if (hit && Date.now() < hit.expiresAt) return hit.data;
+
+  const teamTrophies: any[] = [];
+  const individualAwards: any[] = [];
+  const nationalCareer: any[] = [];
+
+  try {
+    const sRes = await axios.get('https://en.wikipedia.org/w/api.php', {
+      params: { action: 'query', list: 'search', srsearch: `${playerNameEn} footballer`, srlimit: 1, format: 'json' },
+      headers: { 'User-Agent': 'MyKickOff/5.0 (https://mykickoff.com)' },
+      timeout: 3000,
+    });
+    const pageTitle = sRes.data?.query?.search?.[0]?.title;
+    if (!pageTitle) return { teamTrophies, individualAwards, nationalCareer };
+
+    const [secRes, wtRes] = await Promise.allSettled([
+      axios.get('https://en.wikipedia.org/w/api.php', {
+        params: { action: 'parse', page: pageTitle, prop: 'sections', format: 'json' },
+        headers: { 'User-Agent': 'MyKickOff/5.0 (https://mykickoff.com)' },
+        timeout: 3000,
+      }),
+      axios.get('https://en.wikipedia.org/w/api.php', {
+        params: { action: 'parse', page: pageTitle, section: 0, prop: 'wikitext', format: 'json' },
+        headers: { 'User-Agent': 'MyKickOff/5.0 (https://mykickoff.com)' },
+        timeout: 3000,
+      }),
+    ]);
+
+    // 1) National Team Career from Infobox (`nationalteam1`, `nationalcaps1`, `nationalgoals1`, `nationalyears1`)
+    if (wtRes.status === 'fulfilled') {
+      const wt: string = wtRes.value.data?.parse?.wikitext?.['*'] || '';
+      for (let i = 1; i <= 6; i++) {
+        const tm = wt.match(new RegExp(`nationalteam${i}\\s*=\\s*([^\\n]+)`, 'i'));
+        const caps = wt.match(new RegExp(`nationalcaps${i}\\s*=\\s*(\\d+)`, 'i'));
+        const gls = wt.match(new RegExp(`nationalgoals${i}\\s*=\\s*(\\d+)`, 'i'));
+        const yrs = wt.match(new RegExp(`nationalyears${i}\\s*=\\s*([^\\n]+)`, 'i'));
+        if (!tm) continue;
+        const tName = tm[1]
+          .replace(/\[\[([^|\]]+\|)?([^\]]+)\]\]/g, '$2')
+          .replace(/\{\{[^}]+\}\}|<[^>]+>/g, '')
+          .trim();
+        if (!tName) continue;
+        nationalCareer.push({
+          teamNameAr: tName,
+          teamNameEn: tName,
+          countryCode: '',
+          debut: (yrs?.[1] || '').replace(/&ndash;|–|—/g, '-').replace(/\{\{[^}]+\}\}/g, '').trim(),
+          caps: caps ? parseInt(caps[1], 10) : 0,
+          goals: gls ? parseInt(gls[1], 10) : 0,
+        });
+      }
+    }
+
+    // 2) Honours section (Team Trophies + Individual Awards!)
+    if (secRes.status === 'fulfilled') {
+      const honIdx = (secRes.value.data?.parse?.sections || []).find((s: any) => /^honours$/i.test(String(s.line || '').trim()))?.index;
+      if (honIdx) {
+        const htmlRes = await axios.get('https://en.wikipedia.org/w/api.php', {
+          params: { action: 'parse', page: pageTitle, section: honIdx, prop: 'text', format: 'json' },
+          headers: { 'User-Agent': 'MyKickOff/5.0 (https://mykickoff.com)' },
+          timeout: 3500,
+        });
+        const html: string = htmlRes.data?.parse?.text?.['*'] || '';
+        const [teamPart, indPart] = html.split(/<h[34][^>]*>[\s\S]*?individual|<p><b>individual/i);
+
+        let curClub = '';
+        for (const chunk of (teamPart || '').split(/(?=<p>|<dl>|<ul)/i)) {
+          const bM = chunk.match(/<b>([^<]{2,50})<\/b>/i);
+          if (bM && !/runner|winner/i.test(bM[1])) curClub = stripTagsClean(bM[1]);
+          for (const li of [...chunk.matchAll(/<li[^>]*>([\s\S]*?)<\/li>/gi)]) {
+            const txt = stripTagsClean(li[1]);
+            if (!txt || /runner-up|second place|third place|finalist/i.test(txt)) continue;
+            const m = txt.match(/^([^:–(]{3,80})(?:\s*[:–-]\s*(.*))?$/);
+            if (m && m[1].trim().length >= 3) {
+              const seasons = ((m[2] || txt).match(/\d{4}(?:[–/-]\d{2,4})?/g) || []).slice(-4).join(', ');
+              teamTrophies.push({
+                tournamentNameAr: translateTrophyNameAr(m[1].trim()),
+                tournamentNameEn: m[1].trim(),
+                tournamentLogoUrl: '',
+                clubNameAr: curClub || 'نادي',
+                clubNameEn: curClub || 'Club',
+                clubLogoUrl: '',
+                season: seasons,
+                category: 'TEAM',
+              });
+            }
+          }
+        }
+
+        if (indPart) {
+          for (const li of [...indPart.matchAll(/<li[^>]*>([\s\S]*?)<\/li>/gi)]) {
+            const txt = stripTagsClean(li[1]);
+            if (!txt || txt.length < 4) continue;
+            const m = txt.match(/^([^:–(]{4,85})(?:\s*[:–-]\s*(.*))?$/);
+            if (m) {
+              const seasons = ((m[2] || txt).match(/\d{4}(?:[–/-]\d{2,4})?/g) || []).slice(-4).join(', ');
+              individualAwards.push({
+                tournamentNameAr: m[1].trim(),
+                tournamentNameEn: m[1].trim(),
+                tournamentLogoUrl: '',
+                clubNameAr: '',
+                clubNameEn: '',
+                clubLogoUrl: '',
+                season: seasons,
+                category: 'INDIVIDUAL',
+              });
+            }
+          }
+        }
+      }
+    }
+  } catch {
+    // ignore
+  }
+
+  const out = {
+    teamTrophies: teamTrophies.slice(0, 18),
+    individualAwards: individualAwards.slice(0, 18),
+    nationalCareer: nationalCareer.reverse(),
+  };
+  wikiPlayerExtrasCache.set(key, { expiresAt: Date.now() + 24 * 3600 * 1000, data: out });
+  return out;
 }

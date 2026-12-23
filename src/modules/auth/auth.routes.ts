@@ -119,44 +119,56 @@ router.post('/login', authRateLimiter, validateBody(loginSchema), async (req: Re
 
 router.post('/google', authRateLimiter, async (req: Request, res: Response) => {
   try {
-    const { credential, demoEmail, demoName } = req.body;
-    let email = '';
-    let name = '';
-    let googleId = '';
-    let avatarUrl = '';
-
-    if (credential && env.GOOGLE_CLIENT_ID) {
-      const ticket = await googleClient.verifyIdToken({
-        idToken: credential,
-        audience: env.GOOGLE_CLIENT_ID,
+    const { credential } = req.body;
+    if (!credential || typeof credential !== 'string') {
+      res.status(400).json({
+        error: 'يلزم رمز Google OAuth حقيقي لتسجيل الدخول بجوجل / Valid Google credential token is required',
       });
-      const payload = ticket.getPayload();
-      if (!payload?.email) {
-        res.status(401).json({ error: 'Invalid Google credential' });
-        return;
-      }
-      email = payload.email.toLowerCase();
-      name = payload.name || email.split('@')[0];
-      googleId = payload.sub;
-      avatarUrl = payload.picture || '';
-    } else if (demoEmail) {
-      email = String(demoEmail).toLowerCase();
-      name = demoName || email.split('@')[0];
-      googleId = `google-dev-${email}`;
-    } else {
-      res.status(400).json({ error: 'Google Client ID not configured; please use Email/Password login or configure GOOGLE_CLIENT_ID' });
+      return;
+    }
+    if (!env.GOOGLE_CLIENT_ID) {
+      res.status(503).json({
+        error:
+          'تسجيل الدخول عبر Google غير مُفعّل بعد على الخادم (أضف GOOGLE_CLIENT_ID في إعدادات Vercel) — يمكنك إنشاء حساب أو الدخول بالبريد الإلكتروني وكلمة المرور.',
+      });
       return;
     }
 
-    let user = await User.findOne({ email });
+    const ticket = await googleClient.verifyIdToken({
+      idToken: credential,
+      audience: env.GOOGLE_CLIENT_ID,
+    });
+    const payload = ticket.getPayload();
+    if (!payload?.email || !payload.email_verified) {
+      res.status(401).json({ error: 'بيانات حساب Google غير صالحة / Invalid Google credential' });
+      return;
+    }
+
+    const email = payload.email.toLowerCase();
+    const name = payload.name || email.split('@')[0];
+    const googleId = payload.sub;
+    const avatarUrl = payload.picture || '';
+
+    let user = await User.findOne({ $or: [{ googleId }, { email }] });
     if (!user) {
       user = await User.create({
         name,
         email,
         googleId,
         avatarUrl,
+        preferences: {
+          lang: 'ar',
+          theme: 'dark',
+          spoilerFree: false,
+          onboardingCompleted: false,
+          leagueOrder: [],
+          matchOrder: {},
+          favoriteTeams: [],
+          favoriteLeagues: [],
+          notifications: { goals: true, kickoff: true, lineups: true, var: true, fullTime: true, teamOverrides: {} },
+        },
       });
-    } else if (!user.googleId) {
+    } else {
       user.googleId = googleId;
       if (avatarUrl) user.avatarUrl = avatarUrl;
       await user.save();
@@ -172,7 +184,7 @@ router.post('/google', authRateLimiter, async (req: Request, res: Response) => {
       refreshToken: tokens.refreshToken,
     });
   } catch (err: any) {
-    res.status(401).json({ error: err.message || 'Google auth failed' });
+    res.status(401).json({ error: err.message || 'فشل تسجيل الدخول عبر Google / Google auth failed' });
   }
 });
 

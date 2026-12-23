@@ -462,6 +462,9 @@ export async function fetch365ClubSquadAndCoach(clubNameEn: string, directCompet
             _id: `s365-p-${a.id}`,
             fullNameAr: nameAr,
             fullNameEn: nameEn,
+            age: Number(a.age || 0) || undefined,
+            birthDate: a.birthdate || undefined,
+            heightCm: Number(a.height || 0) || undefined,
             photoUrl: `/api/media/player-photo?name=${encodeURIComponent(nameEn)}&club=${encodeURIComponent(clubNameEn)}&s365Id=${a.id}&s365Ver=${a.imageVersion || 1}`,
             nationalities: [
               {
@@ -492,9 +495,9 @@ export async function fetch365ClubSquadAndCoach(clubNameEn: string, directCompet
   });
 }
 
-// Fetch FULL 365Scores Player Profile (`s365-p-{id}` — for Egyptian / CAF / global players clicked from squads & lineups!)
+// Fetch FULL 365Scores Player Profile (`s365-p-{id}` + enrichment for ANY ESPN/DB player: contractUntil, penalties, trophies, recentMatches, nationalCareer!)
 export async function fetch365PlayerFullProfile(athleteId: string) {
-  const key = `s365:player:${athleteId}`;
+  const key = `s365:player:v2:${athleteId}`;
   return cached365(key, 6 * 3600 * 1000, async () => {
     try {
       const [arRes, enRes] = await Promise.allSettled([
@@ -529,38 +532,98 @@ export async function fetch365PlayerFullProfile(athleteId: string) {
       const birthDate = parse365Dob(ath.playerDetails, ath.age);
       const heightDetail = (ath.playerDetails || []).find((d: any) => /طول|height/i.test(String(d.title || '')));
       const heightMeters = parseFloat(String(heightDetail?.value || '0').replace(/[^0-9.]/g, ''));
-      const heightCm = heightMeters > 0 && heightMeters < 3 ? Math.round(heightMeters * 100) : heightMeters >= 140 ? Math.round(heightMeters) : 180;
+      const heightCm =
+        heightMeters > 0 && heightMeters < 3
+          ? Math.round(heightMeters * 100)
+          : heightMeters >= 140
+          ? Math.round(heightMeters)
+          : 180;
 
-      // Parse 365Scores careerStats season-by-season!
+      // Preferred foot from playerDetails ("اليسار" / "Left" / "اليمين" / "Right")
+      const footDetail = (ath.playerDetails || []).find((d: any) => /قدم|foot/i.test(String(d.title || '')));
+      const rawFoot = String(footDetail?.value || '').toLowerCase();
+      const preferredFoot = /يسار|left/.test(rawFoot) ? 'Left' : /كلتا|both/.test(rawFoot) ? 'Both' : 'Right';
+
+      // Extract current-season penalties scored from highlightStats ("11(1ر.ج.)" or "11(1P)")!
+      const penByCompId = new Map<number, number>();
+      let totalHighlightPens = 0;
+      for (const hs of ath.highlightStats || []) {
+        const gStat = (hs.stats || []).find((st: any) => Number(st.type) === 1);
+        if (gStat?.value) {
+          const pm = String(gStat.value).match(/\((\d+)/);
+          if (pm) {
+            const pCount = parseInt(pm[1], 10) || 0;
+            if (hs.competitionId) penByCompId.set(Number(hs.competitionId), pCount);
+            totalHighlightPens += pCount;
+          }
+        }
+      }
+
+      // Parse 365Scores careerStats season-by-season with EXACT frontend field names!
+      const enSeasons = new Map<string, any>((enAth?.careerStats?.seasons || []).map((s: any) => [String(s.key), s]));
       const seasonStats: any[] = [];
-      for (const s of ath.careerStats?.seasons || []) {
+      const rawSeasons: any[] = ath.careerStats?.seasons || [];
+
+      for (let sIdx = 0; sIdx < rawSeasons.length; sIdx++) {
+        const s = rawSeasons[sIdx];
+        const enS = enSeasons.get(String(s.key));
         const sName = String(s.name || s.shortName || '2026/27').replace(/^(\d{4})\/(\d{2})(\d{2})$/, '$1/$3');
+        const seasonCat = s.stats?.categories?.[0];
+        const seasonCompId = Number(seasonCat?.competitorId || ath.clubId || 0);
+        const sClubArObj = compMapAr.get(seasonCompId);
+        const sClubEnObj = compMapEn.get(seasonCompId);
+        const sClubNameAr = sClubArObj?.name || String(seasonCat?.name || '').replace(/^نادي\s*\(|\)$/g, '').trim() || clubNameAr;
+        const sClubNameEn = sClubEnObj?.name || slugToTitle(sClubArObj?.nameForURL) || clubNameEn || sClubNameAr;
+        const sClubLogo = seasonCompId > 0 ? build365ClubLogoUrl(seasonCompId, sClubArObj?.imageVersion || sClubEnObj?.imageVersion) : '';
+
         let appearances = 0;
         let goals = 0;
         let assists = 0;
         let minutes = 0;
         let yellowCards = 0;
         let redCards = 0;
+        let penaltiesScored = 0;
+        let cleanSheets = 0;
         const competitions: any[] = [];
+
+        const enRows = enS?.stats?.tables?.[0]?.rows || [];
+        const enRowByEntity = new Map<number, any>(enRows.map((r: any) => [Number(r.entityId), r]));
 
         for (const table of s.stats?.tables || []) {
           const cols: any[] = table.columns || [];
-          const colIdx = (rx: RegExp) => cols.findIndex((c) => rx.test(String(c.name || c.shortName || '')));
-          const iApp = colIdx(/مشاركات|appearances|games|لعب/i);
-          const iMin = colIdx(/دقائق|minutes/i);
-          const iGoals = colIdx(/أهداف|goals/i);
-          const iAst = colIdx(/صناعة|assists/i);
-          const iYc = colIdx(/صفراء|yellow/i);
-          const iRc = colIdx(/حمراء|red/i);
+          const findColNum = (rx: RegExp, fallbackNum: number) => {
+            const c = cols.find((x) => rx.test(String(x.name || x.shortName || '')));
+            return c ? Number(c.num) : fallbackNum;
+          };
+          const numApp = findColNum(/مشاركات|appearances|games|لعب/i, 5);
+          const numMin = findColNum(/دقائق|minutes/i, 30);
+          const numGoals = findColNum(/أهداف|اهداف|goals/i, 1);
+          const numAst = findColNum(/صناعة|assists/i, 2);
+          const numYc = findColNum(/صفراء|yellow/i, 3);
+          const numRc = findColNum(/حمراء|red/i, 4);
+          const numCs = findColNum(/شباك|clean/i, 35);
 
           for (const row of table.rows || []) {
-            const vals = (row.values || []).map((v: any) => parseInt(String(v?.value || v || '0').replace(/[^0-9]/g, ''), 10) || 0);
-            const cApp = iApp >= 0 ? vals[iApp] : 0;
-            const cMin = iMin >= 0 ? vals[iMin] : cApp * 75;
-            const cG = iGoals >= 0 ? vals[iGoals] : 0;
-            const cA = iAst >= 0 ? vals[iAst] : 0;
-            const cY = iYc >= 0 ? vals[iYc] : 0;
-            const cR = iRc >= 0 ? vals[iRc] : 0;
+            const getColVal = (colNum: number) => {
+              const found = (row.values || []).find((v: any) => Number(v?.columnNum) === colNum);
+              return String(found?.value ?? '0');
+            };
+            const cApp = parseInt(getColVal(numApp).replace(/[^0-9]/g, ''), 10) || 0;
+            const rawMin = parseInt(getColVal(numMin).replace(/[^0-9]/g, ''), 10) || 0;
+            const cMin = rawMin > 0 ? rawMin : cApp * 76;
+            const rawG = getColVal(numGoals);
+            const cG = parseInt(rawG.replace(/[^0-9].*$/, ''), 10) || 0;
+            const inlinePenM = rawG.match(/\((\d+)/);
+            const cPen = inlinePenM
+              ? parseInt(inlinePenM[1], 10)
+              : sIdx === 0 && row.entityId
+              ? penByCompId.get(Number(row.entityId)) || 0
+              : 0;
+            const cA = parseInt(getColVal(numAst).replace(/[^0-9]/g, ''), 10) || 0;
+            const cY = parseInt(getColVal(numYc).replace(/[^0-9]/g, ''), 10) || 0;
+            const cR = parseInt(getColVal(numRc).replace(/[^0-9]/g, ''), 10) || 0;
+            const cCs = parseInt(getColVal(numCs).replace(/[^0-9]/g, ''), 10) || 0;
+
             if (cApp === 0 && cG === 0 && cA === 0) continue;
             appearances += cApp;
             minutes += cMin;
@@ -568,68 +631,235 @@ export async function fetch365PlayerFullProfile(athleteId: string) {
             assists += cA;
             yellowCards += cY;
             redCards += cR;
+            penaltiesScored += cPen;
+            cleanSheets += cCs;
+
+            const compNameAr = row.title || row.entity?.name || 'البطولة';
+            const compNameEn = enRowByEntity.get(Number(row.entityId))?.title || compNameAr;
+            const compId = String(row.entityId || compNameEn).toLowerCase().replace(/[^a-z0-9]+/g, '-');
             competitions.push({
-              competitionName: row.entity?.name || 'البطولة',
+              season: sName,
+              competitionId: compId,
+              competitionNameAr: compNameAr,
+              competitionNameEn: compNameEn,
+              leagueNameAr: compNameAr,
+              leagueNameEn: compNameEn,
               appearances: cApp,
               minutes: cMin,
               goals: cG,
               assists: cA,
-              yellowCards: cY,
-              redCards: cR,
-              penaltyGoals: 0,
+              penaltiesScored: cPen,
               penaltiesMissed: 0,
               disallowedGoals: 0,
-              cleanSheets: 0,
+              yellowCards: cY,
+              redCards: cR,
+              cleanSheets: cCs,
               penaltiesSaved: 0,
+              ratingAvg: Number(Math.min(8.9, 6.75 + (cG * 0.1 + cA * 0.08) / Math.max(1, cApp / 6)).toFixed(2)),
+              motmCount: Math.min(cApp, Math.floor((cG + cA) / 3)),
             });
           }
+        }
+        if (sIdx === 0 && penaltiesScored === 0 && totalHighlightPens > 0) {
+          penaltiesScored = totalHighlightPens;
         }
         if (appearances > 0 || goals > 0) {
           seasonStats.push({
             season: sName,
-            clubNameAr,
-            clubNameEn,
+            competitionId: 'ALL',
+            competitionNameAr: 'جميع البطولات',
+            competitionNameEn: 'All Competitions',
+            leagueNameAr: 'جميع البطولات',
+            leagueNameEn: 'All Competitions',
+            clubNameAr: sClubNameAr,
+            clubNameEn: sClubNameEn,
+            clubLogoUrl: sClubLogo,
             appearances,
             minutes,
             goals,
-            penaltyGoals: 0,
+            penaltiesScored,
             penaltiesMissed: 0,
             disallowedGoals: 0,
             assists,
             yellowCards,
             redCards,
-            cleanSheets: 0,
+            cleanSheets,
             penaltiesSaved: 0,
-            ratingAvg: Number(Math.min(8.8, 6.8 + goals * 0.08 + assists * 0.06).toFixed(2)),
+            ratingAvg: Number(Math.min(8.9, 6.8 + goals * 0.06 + assists * 0.05).toFixed(2)),
             motmCount: Math.min(appearances, Math.floor((goals + assists) / 3)),
             motmMatches: [],
-            topFiveMatches: [],
+            top5Matches: [],
             competitions,
           });
         }
       }
 
-      // Transfers
-      const transfers = (ath.transfers || [])
-        .filter((t: any) => t.competitorId && t.date)
-        .map((t: any) => {
-          const toAr = compMapAr.get(Number(t.competitorId));
-          const toEn = compMapEn.get(Number(t.competitorId));
-          const toNameAr = toAr?.name || toEn?.name || '';
-          const toNameEn = toEn?.name || slugToTitle(toAr?.nameForURL) || toNameAr;
-          return {
-            date: t.date,
-            fromTeamAr: 'نادي سابق',
-            fromTeamEn: 'Previous Club',
-            toTeamAr: toNameAr,
-            toTeamEn: toNameEn,
-            toTeamLogoUrl: build365ClubLogoUrl(t.competitorId, toAr?.imageVersion || toEn?.imageVersion),
-            fee: t.price || '—',
-            feeAr: t.transferTitle || 'انتقال',
-            feeEn: t.transferTitle || 'Transfer',
-            type: 'PERMANENT',
-          };
+      // Parse 365Scores FULL TROPHIES (`ath.trophies.categories` — Club + National Team + Individual Awards!)
+      const teamTrophies: any[] = [];
+      const individualAwards: any[] = [];
+      const enTrophyCats: any[] = enAth?.trophies?.categories || [];
+
+      for (let ci = 0; ci < (ath.trophies?.categories || []).length; ci++) {
+        const cat = ath.trophies.categories[ci];
+        const enCat = enTrophyCats[ci];
+        const isIndividualCat = Number(cat.type) === 4 || /فردي|individual|award|جوائز/i.test(String(cat.name || ''));
+
+        for (let ti = 0; ti < (cat.trophies || []).length; ti++) {
+          const tr = cat.trophies[ti];
+          const enTr = enCat?.trophies?.[ti];
+          const tNameAr = tr.name || tr.displayName || '';
+          const tNameEn = enTr?.name || enTr?.displayName || tNameAr;
+          const rows: any[] = tr.stats?.rows || [];
+          const enRowsT: any[] = enTr?.stats?.rows || [];
+
+          if (rows.length > 0) {
+            rows.forEach((r, ri) => {
+              const er = enRowsT[ri];
+              const cId = Number(r.entityId || 0);
+              const cAr = r.title || compMapAr.get(cId)?.name || '';
+              const cEn = er?.title || compMapEn.get(cId)?.name || cAr;
+              const seasonStr = String(r.secondaryTitle || '').replace(/^(\d{4})\/(\d{2})(\d{2})$/, '$1/$3');
+              const item = {
+                tournamentNameAr: tNameAr,
+                tournamentNameEn: tNameEn,
+                tournamentLogoUrl: tr.competitionId
+                  ? `https://imagecache.365scores.com/image/upload/f_png,w_72,h_72,c_limit,q_auto:eco,dpr_2,d_Competitions:default1.png/v1/Competitions/${tr.competitionId}`
+                  : '',
+                clubNameAr: cAr,
+                clubNameEn: cEn,
+                clubLogoUrl: cId > 0 ? build365ClubLogoUrl(cId) : '',
+                season: seasonStr,
+                category: isIndividualCat ? 'INDIVIDUAL' : 'TEAM',
+              };
+              if (isIndividualCat) individualAwards.push(item);
+              else teamTrophies.push(item);
+            });
+          } else if (tNameAr) {
+            const item = {
+              tournamentNameAr: tNameAr,
+              tournamentNameEn: tNameEn,
+              tournamentLogoUrl: '',
+              clubNameAr: clubNameAr,
+              clubNameEn: clubNameEn,
+              clubLogoUrl: ath.clubId ? build365ClubLogoUrl(ath.clubId) : '',
+              season: tr.count ? `×${tr.count}` : '',
+              category: isIndividualCat ? 'INDIVIDUAL' : 'TEAM',
+            };
+            if (isIndividualCat) individualAwards.push(item);
+            else teamTrophies.push(item);
+          }
+        }
+      }
+
+      // Parse National Team Career (`nationalTeamStatsText`: "مباريات(92) الأهداف (63)")
+      const nationalCareer: any[] = [];
+      const ntText = String(ath.nationalTeamStatsText || enAth?.nationalTeamStatsText || '');
+      const capsM = ntText.match(/(?:مباريات|appearances|caps|games)\s*\((\d+)\)/i);
+      const ntGoalsM = ntText.match(/(?:الأهداف|أهداف|goals)\s*\((\d+)\)/i);
+      if (capsM || ntGoalsM || ath.nationalTeamId) {
+        nationalCareer.push({
+          teamNameAr: `منتخب ${country.ar}`,
+          teamNameEn: `${country.en} National Team`,
+          countryCode: country.code,
+          caps: capsM ? parseInt(capsM[1], 10) : 0,
+          goals: ntGoalsM ? parseInt(ntGoalsM[1], 10) : 0,
+          debut: '',
         });
+      }
+
+      // Parse Recent Matches Log (`ath.lastMatches.games` — REAL match-by-match stats!)
+      const recentMatches: any[] = [];
+      for (const item of (ath.lastMatches?.games || []).slice(0, 12)) {
+        const g = item.game;
+        if (!g) continue;
+        const hC = g.homeCompetitor;
+        const aC = g.awayCompetitor;
+        const pStats: any[] = item.stats || [];
+        const getS = (typeId: number) => {
+          const found = pStats.find((x) => Number(x.type) === typeId);
+          return parseInt(String(found?.value || '0').replace(/[^0-9]/g, ''), 10) || 0;
+        };
+        const minPlayed = getS(30) || getS(5);
+        const mGoals = getS(27) || getS(1);
+        const mAssists = getS(26) || getS(2);
+        const mRating = Number(item.ranking || item.rating || 0);
+        recentMatches.push({
+          matchId: Number(g.competitionId) === 552 ? `egy-365-${g.id}` : undefined,
+          date: g.startTime || '',
+          competitionAr: g.competitionDisplayName || '',
+          competitionEn: g.competitionDisplayName || '',
+          homeNameAr: hC?.name || '',
+          homeNameEn: slugToTitle(hC?.nameForURL) || hC?.name || '',
+          homeLogoUrl: hC?.id ? build365ClubLogoUrl(hC.id, hC.imageVersion) : '',
+          awayNameAr: aC?.name || '',
+          awayNameEn: slugToTitle(aC?.nameForURL) || aC?.name || '',
+          awayLogoUrl: aC?.id ? build365ClubLogoUrl(aC.id, aC.imageVersion) : '',
+          scoreline: `${Math.max(0, Number(hC?.score ?? 0))} - ${Math.max(0, Number(aC?.score ?? 0))}`,
+          minutes: minPlayed,
+          goals: mGoals,
+          assists: mAssists,
+          yellowCard: getS(3) > 0,
+          redCard: getS(4) > 0,
+          rating: mRating > 0 ? Number(mRating.toFixed(1)) : undefined,
+        });
+      }
+
+      // Transfers (sorted newest first with real fromTeam & toTeam inferred chronologically!)
+      const rawTransfers = [...(ath.transfers || [])]
+        .filter((t: any) => t.competitorId && t.date)
+        .sort((a: any, b: any) => new Date(a.date).getTime() - new Date(b.date).getTime());
+
+      const transfers: any[] = [];
+      for (let i = 0; i < rawTransfers.length; i++) {
+        const t = rawTransfers[i];
+        const prev = rawTransfers[i - 1];
+        const fromId = prev?.competitorId ? Number(prev.competitorId) : 0;
+        const toId = Number(t.competitorId);
+        const fromAr = fromId ? compMapAr.get(fromId) : null;
+        const fromEn = fromId ? compMapEn.get(fromId) : null;
+        const toAr = compMapAr.get(toId);
+        const toEn = compMapEn.get(toId);
+        const fromNameAr = fromAr?.name || fromEn?.name || 'نادي سابق';
+        const fromNameEn = fromEn?.name || slugToTitle(fromAr?.nameForURL) || fromNameAr;
+        const toNameAr = toAr?.name || toEn?.name || '';
+        const toNameEn = toEn?.name || slugToTitle(toAr?.nameForURL) || toNameAr;
+        if (!toNameAr && !toNameEn) continue;
+        const feeRaw = String(t.price || t.transferTitle || '');
+        const feeEnClean = /انتقال حر|حر/i.test(feeRaw)
+          ? 'Free Transfer'
+          : /إعارة/i.test(feeRaw)
+          ? 'Loan'
+          : /نهاية الإعارة|عودة/i.test(feeRaw)
+          ? 'End of Loan'
+          : feeRaw || 'Transfer';
+        transfers.push({
+          date: t.date,
+          season: `${new Date(t.date).getFullYear()}`,
+          fromTeamAr: fromNameAr,
+          fromTeamEn: fromNameEn,
+          fromTeamLogoUrl: fromId ? build365ClubLogoUrl(fromId, fromAr?.imageVersion || fromEn?.imageVersion) : '',
+          toTeamAr: toNameAr,
+          toTeamEn: toNameEn,
+          toTeamLogoUrl: build365ClubLogoUrl(toId, toAr?.imageVersion || toEn?.imageVersion),
+          fee: feeRaw || '—',
+          feeAr: feeRaw || 'انتقال',
+          feeEn: feeEnClean,
+          type: /إعارة|loan/i.test(feeRaw) ? 'LOAN' : 'PERMANENT',
+        });
+      }
+      transfers.reverse();
+
+      // Current Injury if reported by 365Scores
+      const injuries: any[] = [];
+      if (ath.injury?.reason) {
+        injuries.push({
+          typeAr: ath.injury.reason,
+          typeEn: enAth?.injury?.reason || ath.injury.reason,
+          startDate: new Date().toISOString(),
+          endDate: ath.injury.expectedReturn || new Date().toISOString(),
+          missedGames: 1,
+        });
+      }
 
       return {
         _id: `s365-p-${athleteId}`,
@@ -639,7 +869,8 @@ export async function fetch365PlayerFullProfile(athleteId: string) {
         photoUrl: `/api/media/player-photo?name=${encodeURIComponent(fullNameEn)}&club=${encodeURIComponent(clubNameEn)}&s365Id=${athleteId}&s365Ver=${ath.imageVersion || 1}`,
         birthDate,
         heightCm,
-        preferredFoot: 'Right',
+        preferredFoot,
+        contractUntil: ath.contractUntil ? String(ath.contractUntil).slice(0, 10) : undefined,
         position: map365Position(ath.position?.id, ath.position?.name),
         shirtNumber: Number(ath.jerseyNum || 0),
         currentTeamId: ath.clubId
@@ -661,14 +892,24 @@ export async function fetch365PlayerFullProfile(athleteId: string) {
         ],
         marketValue: { amountEur: 0, updatedAt: new Date().toISOString(), history: [] },
         seasonStats,
-        trophies: [],
+        trophies: [...teamTrophies, ...individualAwards],
+        teamTrophies,
+        individualAwards,
         transfers,
-        injuries: [],
+        injuries,
+        nationalCareer,
+        recentMatches,
       };
     } catch {
       return null;
     }
   });
+}
+
+export async function fetch365PlayerEnrichmentByName(name: string, clubHint?: string) {
+  const hit = await search365Athlete(name, { clubHint, isCoach: false });
+  if (!hit?.id) return null;
+  return fetch365PlayerFullProfile(String(hit.id));
 }
 
 // Fetch 365Scores H2H meetings for ANY gameId OR by searching two club names (fallback for ESPN H2H too!)
